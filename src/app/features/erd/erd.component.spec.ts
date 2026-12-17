@@ -228,6 +228,56 @@ describe('ErdComponent', () => {
     fixture.destroy();
   });
 
+  it('resolves a captured touch drop from the pointer coordinates', () => {
+    const store = TestBed.inject(ErdStoreService);
+    store.addEntity('Customer');
+    const source = store.document().entities[0];
+    store.placeEntity(source.id, 40, 60);
+    store.addEntity('Order');
+    const target = store.document().entities[1];
+    store.placeEntity(target.id, 320, 60);
+
+    const fixture = TestBed.createComponent(ErdComponent);
+    fixture.detectChanges();
+    const handle = fixture.nativeElement.querySelector(
+      `[data-entity-id="${source.id}"] .connection-handle`
+    ) as HTMLElement;
+    const targetNode = fixture.nativeElement.querySelector(
+      `[data-entity-id="${target.id}"]`
+    ) as HTMLElement;
+    const previousElementFromPoint = Object.getOwnPropertyDescriptor(
+      document,
+      'elementFromPoint'
+    );
+    const elementFromPoint = vi.fn().mockReturnValue(targetNode);
+    Object.defineProperty(document, 'elementFromPoint', {
+      configurable: true,
+      value: elementFromPoint
+    });
+
+    try {
+      handle.dispatchEvent(
+        new MouseEvent('pointerdown', { bubbles: true, button: 0, clientX: 260, clientY: 130 })
+      );
+      handle.dispatchEvent(
+        new MouseEvent('pointerup', { bubbles: true, clientX: 340, clientY: 130 })
+      );
+      fixture.detectChanges();
+
+      expect(elementFromPoint).toHaveBeenCalledWith(340, 130);
+      expect(fixture.componentInstance.relationshipEditor()).toBe(true);
+      expect(fixture.componentInstance.sourceEntityId()).toBe(source.id);
+      expect(fixture.componentInstance.targetEntityId()).toBe(target.id);
+    } finally {
+      if (previousElementFromPoint) {
+        Object.defineProperty(document, 'elementFromPoint', previousElementFromPoint);
+      } else {
+        Reflect.deleteProperty(document, 'elementFromPoint');
+      }
+      fixture.destroy();
+    }
+  });
+
   it('clears a connector dropped on its source without changing relationships', () => {
     const store = TestBed.inject(ErdStoreService);
     store.addEntity('Customer');
@@ -407,6 +457,32 @@ describe('ErdComponent', () => {
     expect(fixture.componentInstance.relationshipMarker(relationships[1], 'target')).toBe('erd-many');
     expect(fixture.componentInstance.relationshipMarker(relationships[2], 'source')).toBe('erd-many');
     expect(fixture.componentInstance.relationshipMarker(relationships[2], 'target')).toBe('erd-many');
+    fixture.destroy();
+  });
+
+  it('routes a connector to the facing edges when the target is left of the source', () => {
+    const store = TestBed.inject(ErdStoreService);
+    store.addEntity('Customer');
+    const source = store.document().entities[0];
+    store.placeEntity(source.id, 400, 100);
+    store.addEntity('Order');
+    const target = store.document().entities[1];
+    store.placeEntity(target.id, 40, 100);
+    const relationship = {
+      id: 'left-target',
+      sourceEntityId: source.id,
+      sourceFieldId: source.fields[0].id,
+      targetEntityId: target.id,
+      targetFieldId: target.fields[0].id,
+      cardinality: 'one-to-many' as const
+    };
+
+    const fixture = TestBed.createComponent(ErdComponent);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.relationshipPath(relationship)).toBe(
+      'M 400 170 C 330 170, 330 170, 260 170'
+    );
     fixture.destroy();
   });
 

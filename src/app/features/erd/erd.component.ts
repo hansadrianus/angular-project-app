@@ -219,8 +219,9 @@ export class ErdComponent {
   }
 
   onPointerUp(event: PointerEvent): void {
-    const target = event.target instanceof Element
-      ? event.target.closest<HTMLElement>('.canvas [data-entity-id]')?.dataset['entityId'] ?? null
+    const pointerTarget = document.elementFromPoint?.(event.clientX, event.clientY) ?? event.target;
+    const target = pointerTarget instanceof Element
+      ? pointerTarget.closest<HTMLElement>('.canvas [data-entity-id]')?.dataset['entityId'] ?? null
       : null;
     this.finishConnection(target);
   }
@@ -443,9 +444,10 @@ export class ErdComponent {
       (entity) => entity.id === relationship.targetEntityId
     );
     if (!source?.position || !target?.position) return '';
-    const sx = source.position.x + 220;
+    const sourceIsLeft = source.position.x <= target.position.x;
+    const sx = source.position.x + (sourceIsLeft ? 220 : 0);
     const sy = source.position.y + 70;
-    const tx = target.position.x;
+    const tx = target.position.x + (sourceIsLeft ? 0 : 220);
     const ty = target.position.y + 70;
     const mid = (sx + tx) / 2;
     return `M ${sx} ${sy} C ${mid} ${sy}, ${mid} ${ty}, ${tx} ${ty}`;
