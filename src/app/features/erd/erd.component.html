@@ -1,0 +1,258 @@
+<div
+  class="erd-shell"
+  (click)="closeMenu()"
+  (window:pointerup)="onPointerUp($event)"
+  (window:pointercancel)="finishConnection(null)"
+>
+  <header class="erd-header">
+    <div>
+      <a routerLink="/" class="brand-link">ProjectFlow</a>
+      <span class="breadcrumb">/ ERD Designer</span>
+    </div>
+    <div class="erd-actions">
+      <button type="button" class="primary" (click)="addEntity()">+ Add entity</button>
+      <button type="button" (click)="openRelationshipEditor()">Add relationship</button>
+      <button type="button" (click)="triggerImport()">Import JSON</button>
+      <button type="button" (click)="exportJson()">Export JSON</button>
+    </div>
+  </header>
+
+  <main class="erd-main">
+    <section
+      class="canvas"
+      aria-label="ERD diagram canvas"
+      tabindex="0"
+      (contextmenu)="onCanvasContextMenu($event)"
+      (keydown)="onCanvasKeydown($event)"
+      (mousemove)="onCanvasMouseMove($event)"
+      (mouseup)="onCanvasMouseUp()"
+      (pointermove)="updateConnectionPreview($event)"
+    >
+      <div class="canvas-hint">Right-click to create entities or manage the diagram. Drag nodes to arrange them.</div>
+      <svg
+        class="relationships"
+        aria-label="Entity relationships"
+        [style.width.px]="canvasContentWidth"
+        [style.height.px]="canvasContentHeight"
+      >
+        @for (relationship of store.document().relationships; track relationship.id) {
+          <path [attr.d]="relationshipPath(relationship)" marker-end="url(#erd-arrow)" />
+        }
+        @if (connectionDraft()) {
+          <path
+            class="connection-preview"
+            [attr.d]="connectionPreviewPath()"
+            aria-hidden="true"
+          />
+        }
+        <defs>
+          <marker id="erd-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" class="arrow-head" />
+          </marker>
+        </defs>
+      </svg>
+
+      @for (entity of placedEntities; track entity.id) {
+        @if (entity.position) {
+          <article
+            class="canvas-node"
+            role="group"
+            tabindex="0"
+            [attr.aria-label]="'Entity: ' + entity.name + '. Double-click to edit.'"
+            [attr.data-entity-id]="entity.id"
+            [style.left.px]="entity.position.x"
+            [style.top.px]="entity.position.y"
+            (mousedown)="onNodeMouseDown($event, entity)"
+            (keydown)="onNodeKeydown($event, entity)"
+            (dblclick)="$event.stopPropagation(); editEntity(entity.id)"
+            (contextmenu)="openEntityMenu($event, entity.id)"
+          >
+            <div class="node-heading">{{ entity.name }}</div>
+            @for (field of entity.fields; track field.id) {
+              <div
+                class="node-field"
+                (contextmenu)="openFieldMenu($event, entity.id, field.id)"
+              >
+                <span>{{ field.primaryKey ? 'PK' : field.foreignKey ? 'FK' : '' }}</span>
+                {{ field.name }}: {{ field.dataType }}
+              </div>
+            }
+            <button
+              type="button"
+              class="connection-handle"
+              [attr.aria-label]="'Start relationship from ' + entity.name"
+              (mousedown)="$event.stopPropagation()"
+              (pointerdown)="startConnection(entity.id, $event)"
+            ></button>
+          </article>
+        }
+      }
+    </section>
+  </main>
+
+  @if (relationshipEditor()) {
+    <section class="relationship-editor" aria-label="Relationship editor">
+      <div class="relationship-heading">
+        <h2>Relationship</h2>
+        <button type="button" aria-label="Close relationship editor" (click)="relationshipEditor.set(false)">✕</button>
+      </div>
+      <label>From entity
+        <select [value]="sourceEntityId()" (change)="onSourceEntityChange($any($event.target).value)">
+          @for (entity of store.document().entities; track entity.id) {
+            <option [value]="entity.id">{{ entity.name }}</option>
+          }
+        </select>
+      </label>
+      <label>From field
+        <select [value]="sourceFieldId()" (change)="sourceFieldId.set($any($event.target).value)">
+          @for (entity of store.document().entities; track entity.id) {
+            @if (entity.id === sourceEntityId()) {
+              @for (field of entity.fields; track field.id) {
+                <option [value]="field.id">{{ field.name }}</option>
+              }
+            }
+          }
+        </select>
+      </label>
+      <label>To entity
+        <select [value]="targetEntityId()" (change)="onTargetEntityChange($any($event.target).value)">
+          @for (entity of store.document().entities; track entity.id) {
+            <option [value]="entity.id">{{ entity.name }}</option>
+          }
+        </select>
+      </label>
+      <label>To field
+        <select [value]="targetFieldId()" (change)="targetFieldId.set($any($event.target).value)">
+          @for (entity of store.document().entities; track entity.id) {
+            @if (entity.id === targetEntityId()) {
+              @for (field of entity.fields; track field.id) {
+                <option [value]="field.id">{{ field.name }}</option>
+              }
+            }
+          }
+        </select>
+      </label>
+      <label>Cardinality
+        <select [value]="cardinality()" (change)="cardinality.set($any($event.target).value)">
+          <option value="one-to-one">One to one</option>
+          <option value="one-to-many">One to many</option>
+          <option value="many-to-many">Many to many</option>
+        </select>
+      </label>
+      <button type="button" class="primary" (click)="createRelationship()">Create relationship</button>
+
+      @if (store.document().relationships.length) {
+        <div class="relationship-list">
+          @for (relationship of store.document().relationships; track relationship.id) {
+            <div>
+              <span>{{ relationship.cardinality }}</span>
+              <button type="button" (click)="deleteRelationship(relationship.id)">Delete</button>
+            </div>
+          }
+        </div>
+      }
+    </section>
+  }
+
+  @if (editingEntity; as entity) {
+    <section
+      class="entity-editor-backdrop"
+      role="presentation"
+      (click)="closeEntityEditor()"
+    >
+      <section
+        class="entity-editor"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="entity-editor-title"
+        (click)="$event.stopPropagation()"
+        (keydown)="onEntityEditorKeydown($event)"
+      >
+        <div class="entity-editor-heading">
+          <h2 id="entity-editor-title">Edit entity</h2>
+          <button type="button" aria-label="Close entity editor" (click)="closeEntityEditor()">✕</button>
+        </div>
+        <label class="entity-name-editor">
+          Entity name
+          <input
+            autofocus
+            aria-label="Edit entity name"
+            [value]="entity.name"
+            (change)="onEntityName(entity.id, $event)"
+          />
+        </label>
+        <div class="entity-fields-editor">
+          <h3>Fields</h3>
+          @for (field of entity.fields; track field.id) {
+            <div class="editable-field" [attr.aria-label]="'Edit field ' + field.name">
+              <div class="field-row">
+                <input
+                  [attr.aria-label]="'Field name: ' + field.name"
+                  [value]="field.name"
+                  (change)="updateField(entity.id, field.id, 'name', $event)"
+                />
+                <select
+                  [attr.aria-label]="'Field type: ' + field.name"
+                  [value]="field.dataType"
+                  (change)="updateField(entity.id, field.id, 'dataType', $event)"
+                >
+                  @for (type of dataTypes; track type) {
+                    <option [value]="type">{{ type }}</option>
+                  }
+                </select>
+                <button
+                  type="button"
+                  [attr.aria-label]="'Delete field ' + field.name"
+                  (click)="deleteField(entity.id, field.id)"
+                >Delete</button>
+              </div>
+              <div class="field-flags">
+                <label><input type="checkbox" [checked]="field.primaryKey" (change)="updateField(entity.id, field.id, 'primaryKey', $event)" /> PK</label>
+                <label><input type="checkbox" [checked]="field.foreignKey" (change)="updateField(entity.id, field.id, 'foreignKey', $event)" /> FK</label>
+                <label><input type="checkbox" [checked]="field.nullable" (change)="updateField(entity.id, field.id, 'nullable', $event)" /> Nullable</label>
+                <label><input type="checkbox" [checked]="field.unique" (change)="updateField(entity.id, field.id, 'unique', $event)" /> Unique</label>
+              </div>
+            </div>
+          }
+          <button type="button" (click)="addField(entity.id)">+ Add field</button>
+        </div>
+        <div class="entity-editor-footer">
+          <button type="button" class="primary" (click)="closeEntityEditor()">Done</button>
+        </div>
+      </section>
+    </section>
+  }
+
+  @if (menu(); as context) {
+    <div
+      class="context-menu"
+      role="menu"
+      [style.left.px]="context.x"
+      [style.top.px]="context.y"
+      (click)="$event.stopPropagation()"
+    >
+      @if (context.kind === 'canvas') {
+        <button
+          type="button"
+          role="menuitem"
+          (click)="createEntityAt(context.canvasX!, context.canvasY!); closeMenu()"
+        >Create entity here</button>
+        <button type="button" role="menuitem" (click)="openRelationshipEditor(); closeMenu()">Add relationship</button>
+      } @else if (context.kind === 'entity') {
+        <button type="button" role="menuitem" (click)="editEntity(context.entityId); closeMenu()">Edit entity</button>
+        <button type="button" role="menuitem" (click)="addField(context.entityId); closeMenu()">Add field</button>
+        <button type="button" role="menuitem" (click)="copyEntity(context.entityId); closeMenu()">Copy entity</button>
+        <button type="button" role="menuitem" (click)="openRelationshipEditor(context.entityId); closeMenu()">Add relationship</button>
+        <button type="button" role="menuitem" class="danger" (click)="deleteEntity(context.entityId); closeMenu()">Delete</button>
+      } @else {
+        <button type="button" role="menuitem" (click)="addField(context.entityId); closeMenu()">Add field</button>
+        <button type="button" role="menuitem" (click)="copyField(context.entityId, context.fieldId!); closeMenu()">Copy field</button>
+        <button type="button" role="menuitem" (click)="moveField(context.entityId, context.fieldId!, -1); closeMenu()">Move up</button>
+        <button type="button" role="menuitem" (click)="moveField(context.entityId, context.fieldId!, 1); closeMenu()">Move down</button>
+        <button type="button" role="menuitem" class="danger" (click)="deleteField(context.entityId, context.fieldId!); closeMenu()">Delete</button>
+      }
+    </div>
+  }
+
+  <input #importInput type="file" accept=".json,application/json" class="hidden" (change)="onImport($event)" />
+</div>
