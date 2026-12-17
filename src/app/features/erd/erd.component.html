@@ -36,7 +36,16 @@
         [style.height.px]="canvasContentHeight"
       >
         @for (relationship of store.document().relationships; track relationship.id) {
-          <path [attr.d]="relationshipPath(relationship)" marker-end="url(#erd-arrow)" />
+          <path
+            class="relationship-connector"
+            [class.selected]="selectedRelationshipId() === relationship.id"
+            [attr.data-relationship-id]="relationship.id"
+            [attr.d]="relationshipPath(relationship)"
+            [attr.marker-start]="'url(#' + relationshipMarker(relationship, 'source') + ')'"
+            [attr.marker-end]="'url(#' + relationshipMarker(relationship, 'target') + ')'"
+            (click)="selectRelationship(relationship.id)"
+            (contextmenu)="onRelationshipContextMenu($event, relationship.id)"
+          />
         }
         @if (connectionDraft()) {
           <path
@@ -46,8 +55,11 @@
           />
         }
         <defs>
-          <marker id="erd-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
-            <path d="M0,0 L8,4 L0,8 Z" class="arrow-head" />
+          <marker id="erd-one" markerWidth="12" markerHeight="18" refX="6" refY="9" orient="auto">
+            <path d="M6,2 L6,16" class="cardinality-line" />
+          </marker>
+          <marker id="erd-many" markerWidth="16" markerHeight="18" refX="14" refY="9" orient="auto">
+            <path d="M14,9 L2,2 M14,9 L2,16 M14,9 L14,2 M14,9 L14,16" class="cardinality-line" />
           </marker>
         </defs>
       </svg>

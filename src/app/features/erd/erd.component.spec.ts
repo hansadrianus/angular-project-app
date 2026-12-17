@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { ErdComponent } from './erd.component';
 import { ErdStoreService } from './services/erd-store.service';
+import { ErdRelationship } from './models/erd.model';
 
 describe('ErdComponent', () => {
   beforeEach(async () => {
@@ -195,7 +196,7 @@ describe('ErdComponent', () => {
     fixture.destroy();
   });
 
-  it('opens the relationship editor for a different entity drop', () => {
+  it('opens a prefilled relationship editor after dropping on another entity', () => {
     const store = TestBed.inject(ErdStoreService);
     store.addEntity('Customer');
     const source = store.document().entities[0];
@@ -222,6 +223,8 @@ describe('ErdComponent', () => {
     expect(fixture.componentInstance.relationshipEditor()).toBe(true);
     expect(fixture.componentInstance.sourceEntityId()).toBe(source.id);
     expect(fixture.componentInstance.targetEntityId()).toBe(target.id);
+    expect(fixture.componentInstance.sourceFieldId()).toBe(source.fields[0].id);
+    expect(fixture.componentInstance.targetFieldId()).toBe(target.fields[0].id);
     fixture.destroy();
   });
 
@@ -265,7 +268,7 @@ describe('ErdComponent', () => {
     fixture.destroy();
   });
 
-  it('leaves relationships unchanged when canceling after a valid connector drop', () => {
+  it('does not save a canceled relationship', () => {
     const store = TestBed.inject(ErdStoreService);
     store.addEntity('Customer');
     const source = store.document().entities[0];
@@ -331,6 +334,151 @@ describe('ErdComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('.connection-preview')).toBeNull();
+    fixture.destroy();
+  });
+
+  it('saves chosen fields and cardinality', () => {
+    const store = TestBed.inject(ErdStoreService);
+    store.addEntity('Customer');
+    store.addEntity('Order');
+    const source = store.document().entities[0];
+    const target = store.document().entities[1];
+
+    const fixture = TestBed.createComponent(ErdComponent);
+    fixture.detectChanges();
+    fixture.componentInstance.openRelationshipEditor(source.id, target.id);
+    fixture.componentInstance.sourceFieldId.set(source.fields[0].id);
+    fixture.componentInstance.targetFieldId.set(target.fields[0].id);
+    fixture.componentInstance.cardinality.set('many-to-many');
+
+    fixture.componentInstance.createRelationship();
+    fixture.detectChanges();
+
+    expect(store.document().relationships).toHaveLength(1);
+    expect(store.document().relationships[0]).toMatchObject({
+      sourceEntityId: source.id,
+      sourceFieldId: source.fields[0].id,
+      targetEntityId: target.id,
+      targetFieldId: target.fields[0].id,
+      cardinality: 'many-to-many'
+    });
+    fixture.destroy();
+  });
+
+  it('maps each cardinality to the correct endpoint markers', () => {
+    const store = TestBed.inject(ErdStoreService);
+    store.addEntity('Customer');
+    store.addEntity('Order');
+    const source = store.document().entities[0];
+    const target = store.document().entities[1];
+    const fixture = TestBed.createComponent(ErdComponent);
+    fixture.detectChanges();
+
+    const relationships: ErdRelationship[] = [
+      {
+        id: 'one-one',
+        sourceEntityId: source.id,
+        sourceFieldId: source.fields[0].id,
+        targetEntityId: target.id,
+        targetFieldId: target.fields[0].id,
+        cardinality: 'one-to-one'
+      },
+      {
+        id: 'one-many',
+        sourceEntityId: source.id,
+        sourceFieldId: source.fields[0].id,
+        targetEntityId: target.id,
+        targetFieldId: target.fields[0].id,
+        cardinality: 'one-to-many'
+      },
+      {
+        id: 'many-many',
+        sourceEntityId: source.id,
+        sourceFieldId: source.fields[0].id,
+        targetEntityId: target.id,
+        targetFieldId: target.fields[0].id,
+        cardinality: 'many-to-many'
+      }
+    ];
+
+    expect(fixture.componentInstance.relationshipMarker(relationships[0], 'source')).toBe('erd-one');
+    expect(fixture.componentInstance.relationshipMarker(relationships[0], 'target')).toBe('erd-one');
+    expect(fixture.componentInstance.relationshipMarker(relationships[1], 'source')).toBe('erd-one');
+    expect(fixture.componentInstance.relationshipMarker(relationships[1], 'target')).toBe('erd-many');
+    expect(fixture.componentInstance.relationshipMarker(relationships[2], 'source')).toBe('erd-many');
+    expect(fixture.componentInstance.relationshipMarker(relationships[2], 'target')).toBe('erd-many');
+    fixture.destroy();
+  });
+
+  it('selects and deletes a relationship connector', () => {
+    const store = TestBed.inject(ErdStoreService);
+    store.addEntity('Customer');
+    const source = store.document().entities[0];
+    store.placeEntity(source.id, 40, 60);
+    store.addEntity('Order');
+    const target = store.document().entities[1];
+    store.placeEntity(target.id, 320, 60);
+    store.addRelationship(
+      source.id,
+      source.fields[0].id,
+      target.id,
+      target.fields[0].id,
+      'one-to-many'
+    );
+
+    const fixture = TestBed.createComponent(ErdComponent);
+    fixture.detectChanges();
+    const connector = fixture.nativeElement.querySelector(
+      '[data-relationship-id]'
+    ) as SVGPathElement;
+    connector.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    fixture.detectChanges();
+    expect(connector.classList.contains('selected')).toBe(true);
+
+    connector.dispatchEvent(
+      new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 400, clientY: 130 })
+    );
+    fixture.detectChanges();
+
+    expect(store.document().relationships).toHaveLength(0);
+    fixture.destroy();
+  });
+
+  it('positions imported unplaced entities before rendering connectors', async () => {
+    const store = TestBed.inject(ErdStoreService);
+    const fixture = TestBed.createComponent(ErdComponent);
+    fixture.detectChanges();
+    const input = fixture.nativeElement.querySelector('.hidden') as HTMLInputElement;
+
+    const document = {
+      format: 'erd-catalog-designer',
+      version: 1,
+      entities: [
+        {
+          id: 'legacy-source',
+          name: 'Legacy source',
+          fields: [{ id: 'legacy-source-id', name: 'id', dataType: 'integer', primaryKey: true, foreignKey: false, nullable: false, unique: true }]
+        },
+        {
+          id: 'legacy-target',
+          name: 'Legacy target',
+          fields: [{ id: 'legacy-target-id', name: 'id', dataType: 'integer', primaryKey: true, foreignKey: false, nullable: false, unique: true }]
+        }
+      ],
+      relationships: []
+    };
+    const file = new File([JSON.stringify(document)], 'legacy.json', { type: 'application/json' });
+    Object.defineProperty(input, 'files', { configurable: true, value: [file] });
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    await fixture.componentInstance.onImport({ target: input } as unknown as Event);
+    fixture.detectChanges();
+
+    expect(store.document().entities).toHaveLength(2);
+    expect(store.document().entities[0].position).toBeTruthy();
+    expect(store.document().entities[1].position).toBeTruthy();
+    expect(fixture.nativeElement.querySelectorAll('.canvas-node')).toHaveLength(2);
+    expect(fixture.nativeElement.querySelectorAll('.connection-handle')).toHaveLength(2);
     fixture.destroy();
   });
 

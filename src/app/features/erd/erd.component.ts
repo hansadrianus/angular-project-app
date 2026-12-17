@@ -39,6 +39,7 @@ export class ErdComponent {
   readonly targetEntityId = signal('');
   readonly targetFieldId = signal('');
   readonly cardinality = signal<ErdRelationship['cardinality']>('one-to-many');
+  readonly selectedRelationshipId = signal<string | null>(null);
   readonly editingEntityId = signal<string | null>(null);
   readonly importInput = viewChild<ElementRef<HTMLInputElement>>('importInput');
 
@@ -405,10 +406,33 @@ export class ErdComponent {
       this.targetFieldId(),
       this.cardinality()
     );
+    this.relationshipEditor.set(false);
   }
 
   deleteRelationship(relationshipId: string): void {
     this.store.deleteRelationship(relationshipId);
+    if (this.selectedRelationshipId() === relationshipId) {
+      this.selectedRelationshipId.set(null);
+    }
+  }
+
+  selectRelationship(relationshipId: string): void {
+    this.selectedRelationshipId.set(relationshipId);
+  }
+
+  onRelationshipContextMenu(event: MouseEvent, relationshipId: string): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.deleteRelationship(relationshipId);
+  }
+
+  relationshipMarker(
+    relationship: ErdRelationship,
+    endpoint: 'source' | 'target'
+  ): string {
+    if (relationship.cardinality === 'one-to-one') return 'erd-one';
+    if (relationship.cardinality === 'many-to-many') return 'erd-many';
+    return endpoint === 'source' ? 'erd-one' : 'erd-many';
   }
 
   relationshipPath(relationship: ErdRelationship): string {
