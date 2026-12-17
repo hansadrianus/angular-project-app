@@ -225,6 +225,95 @@ describe('ErdComponent', () => {
     fixture.destroy();
   });
 
+  it('clears a connector dropped on its source without changing relationships', () => {
+    const store = TestBed.inject(ErdStoreService);
+    store.addEntity('Customer');
+    const source = store.document().entities[0];
+    store.placeEntity(source.id, 40, 60);
+    store.addEntity('Order');
+    const target = store.document().entities[1];
+    store.placeEntity(target.id, 320, 60);
+    store.addRelationship(
+      source.id,
+      source.fields[0].id,
+      target.id,
+      target.fields[0].id,
+      'one-to-many'
+    );
+    const relationshipsBeforeDrop = store.document().relationships;
+
+    const fixture = TestBed.createComponent(ErdComponent);
+    fixture.detectChanges();
+
+    const handle = fixture.nativeElement.querySelector(
+      `[data-entity-id="${source.id}"] .connection-handle`
+    ) as HTMLElement;
+    handle.dispatchEvent(
+      new MouseEvent('pointerdown', { bubbles: true, button: 0, clientX: 260, clientY: 130 })
+    );
+    const sourceNode = fixture.nativeElement.querySelector(
+      `[data-entity-id="${source.id}"]`
+    ) as HTMLElement;
+    sourceNode.dispatchEvent(
+      new MouseEvent('pointerup', { bubbles: true, clientX: 260, clientY: 130 })
+    );
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.connectionDraft()).toBeNull();
+    expect(fixture.componentInstance.relationshipEditor()).toBe(false);
+    expect(store.document().relationships).toEqual(relationshipsBeforeDrop);
+    fixture.destroy();
+  });
+
+  it('leaves relationships unchanged when canceling after a valid connector drop', () => {
+    const store = TestBed.inject(ErdStoreService);
+    store.addEntity('Customer');
+    const source = store.document().entities[0];
+    store.placeEntity(source.id, 40, 60);
+    store.addEntity('Order');
+    const target = store.document().entities[1];
+    store.placeEntity(target.id, 320, 60);
+    store.addRelationship(
+      source.id,
+      source.fields[0].id,
+      target.id,
+      target.fields[0].id,
+      'one-to-many'
+    );
+    const relationshipsBeforeCancel = store.document().relationships;
+
+    const fixture = TestBed.createComponent(ErdComponent);
+    fixture.detectChanges();
+
+    const handle = fixture.nativeElement.querySelector(
+      `[data-entity-id="${source.id}"] .connection-handle`
+    ) as HTMLElement;
+    handle.dispatchEvent(
+      new MouseEvent('pointerdown', { bubbles: true, button: 0, clientX: 260, clientY: 130 })
+    );
+    const targetNode = fixture.nativeElement.querySelector(
+      `[data-entity-id="${target.id}"]`
+    ) as HTMLElement;
+    targetNode.dispatchEvent(
+      new MouseEvent('pointerup', { bubbles: true, clientX: 320, clientY: 130 })
+    );
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.relationshipEditor()).toBe(true);
+    expect(fixture.componentInstance.sourceEntityId()).toBe(source.id);
+    expect(fixture.componentInstance.targetEntityId()).toBe(target.id);
+
+    const closeButton = fixture.nativeElement.querySelector(
+      '[aria-label="Close relationship editor"]'
+    ) as HTMLButtonElement;
+    closeButton.click();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.relationshipEditor()).toBe(false);
+    expect(store.document().relationships).toEqual(relationshipsBeforeCancel);
+    fixture.destroy();
+  });
+
   it('clears a connection draft when released outside the canvas', () => {
     const store = TestBed.inject(ErdStoreService);
     store.addEntity('Customer');
