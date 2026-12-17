@@ -1,10 +1,13 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
 import type { Task } from './models/project.model';
 import { App } from './app';
 import { ProjectStoreService } from './services/project-store.service';
 import { CaptureService } from './services/capture.service';
 import { ExcelService } from './services/excel.service';
 import { d2s } from './utils/date-utils';
+import { routes } from './app.routes';
+import { GanttPageComponent } from './features/gantt/gantt-page.component';
 
 const onePixelPng =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0uUAAAAASUVORK5CYII=';
@@ -50,13 +53,14 @@ describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [ProjectStoreService]
+      providers: [ProjectStoreService, provideRouter(routes)]
     }).compileComponents();
+    await TestBed.inject(Router).navigateByUrl('/gantt');
   });
 
   it('should create the app', () => {
     const fixture = TestBed.createComponent(App);
-    const app = fixture.componentInstance;
+    const app = fixture.componentInstance as unknown as GanttPageComponent;
     expect(app).toBeTruthy();
   });
 
@@ -190,7 +194,7 @@ describe('App', () => {
   });
 
   it('prevents image capture while an Excel export is pending', async () => {
-    const fixture = TestBed.createComponent(App);
+    const fixture = TestBed.createComponent(GanttPageComponent);
     let finishExcelExport!: () => void;
     vi.spyOn(TestBed.inject(ExcelService), 'exportProject').mockReturnValue(
       new Promise<void>((resolve) => {
@@ -200,7 +204,7 @@ describe('App', () => {
     const capture = vi.spyOn(TestBed.inject(CaptureService), 'captureElement');
     fixture.detectChanges();
 
-    const app = fixture.componentInstance;
+    const app = fixture.componentInstance as unknown as GanttPageComponent;
     const compiled = fixture.nativeElement as HTMLElement;
     const imageButton = compiled.querySelector(
       'button[aria-label="Export Gantt PNG"]'
@@ -221,7 +225,7 @@ describe('App', () => {
   });
 
   it('prevents Excel export while image capture is pending', async () => {
-    const fixture = TestBed.createComponent(App);
+    const fixture = TestBed.createComponent(GanttPageComponent);
     let finishImageCapture!: (dataUrl: string) => void;
     const exportProject = vi.spyOn(TestBed.inject(ExcelService), 'exportProject');
     vi.spyOn(TestBed.inject(CaptureService), 'captureElement').mockReturnValue(
@@ -232,7 +236,7 @@ describe('App', () => {
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
     fixture.detectChanges();
 
-    const app = fixture.componentInstance;
+    const app = fixture.componentInstance as unknown as GanttPageComponent;
     const compiled = fixture.nativeElement as HTMLElement;
     const imageButton = compiled.querySelector(
       'button[aria-label="Export Gantt PNG"]'
@@ -660,7 +664,7 @@ describe('App', () => {
   });
 
   it('dispatches undo and redo keyboard shortcuts through the store', () => {
-    const fixture = TestBed.createComponent(App);
+    const fixture = TestBed.createComponent(GanttPageComponent);
     const store = TestBed.inject(ProjectStoreService);
     const undoSpy = vi.spyOn(store, 'undo');
     const redoSpy = vi.spyOn(store, 'redo');
