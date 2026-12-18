@@ -2,7 +2,7 @@
   class="erd-shell"
   (click)="closeMenu()"
   (window:pointerup)="onPointerUp($event)"
-  (window:pointercancel)="finishConnection(null)"
+  (window:pointercancel)="onPointerCancel()"
 >
   <header class="erd-header">
     <div>
@@ -43,8 +43,23 @@
             [attr.d]="relationshipPath(relationship)"
             [attr.marker-start]="'url(#' + relationshipMarker(relationship, 'source') + ')'"
             [attr.marker-end]="'url(#' + relationshipMarker(relationship, 'target') + ')'"
+            cursor="pointer"
+            [attr.role]="'button'"
+            [attr.tabindex]="0"
+            [attr.aria-label]="relationshipAccessibleLabel(relationship)"
             (click)="selectRelationship(relationship.id)"
+            (keydown)="onRelationshipKeydown($event, relationship.id)"
             (contextmenu)="onRelationshipContextMenu($event, relationship.id)"
+          />
+          <path
+            class="relationship-hit-area"
+            [attr.d]="relationshipPath(relationship)"
+            stroke="transparent"
+            stroke-width="24"
+            pointer-events="stroke"
+            cursor="pointer"
+            aria-hidden="true"
+            (pointerdown)="startRelationshipEndpointDrag(relationship.id, $event)"
           />
         }
         @if (connectionDraft()) {
@@ -97,6 +112,24 @@
               (pointerdown)="startConnection(entity.id, $event)"
             ></button>
           </article>
+        }
+      }
+
+      @for (relationship of store.document().relationships; track relationship.id) {
+        @if (selectedRelationshipId() === relationship.id) {
+          @for (endpoint of relationshipEndpoints; track endpoint) {
+            <button
+              type="button"
+              class="relationship-endpoint-handle"
+              [attr.aria-label]="endpointSideLabel(relationship, endpoint)"
+              [attr.data-relationship-id]="relationship.id"
+              [attr.data-endpoint]="endpoint"
+              [style.left.px]="relationshipEndpointFor(relationship, endpoint).x"
+              [style.top.px]="relationshipEndpointFor(relationship, endpoint).y"
+              (pointerdown)="startEndpointDrag(relationship.id, endpoint, $event)"
+              (keydown)="onEndpointKeydown($event, relationship.id, endpoint)"
+            ></button>
+          }
         }
       }
     </section>
@@ -266,5 +299,5 @@
     </div>
   }
 
-  <input #importInput type="file" accept=".json,application/json" class="hidden" (change)="onImport($event)" />
+  <input #importInput type="file" accept=".json,application/json" hidden (change)="onImport($event)" />
 </div>
