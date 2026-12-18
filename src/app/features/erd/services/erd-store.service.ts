@@ -4,7 +4,8 @@ import {
   ErdDocument,
   ErdEntity,
   ErdField,
-  ErdDataType
+  ErdDataType,
+  ErdRelationshipSide
 } from '../models/erd.model';
 
 const STORAGE_KEY = 'erd-catalog-designer-v1';
@@ -254,6 +255,22 @@ export class ErdStoreService {
     }));
   }
 
+  updateRelationshipSide(
+    relationshipId: string,
+    endpoint: 'source' | 'target',
+    side: ErdRelationshipSide
+  ): void {
+    this.document.update((doc) => ({
+      ...doc,
+      relationships: doc.relationships.map((relationship) => {
+        if (relationship.id !== relationshipId) return relationship;
+        return endpoint === 'source'
+          ? { ...relationship, sourceSide: side }
+          : { ...relationship, targetSide: side };
+      })
+    }));
+  }
+
   exportDocument(): ErdDocument {
     return structuredClone(this.document());
   }
@@ -355,6 +372,8 @@ export class ErdStoreService {
 
     const relationshipIds = new Set<string>();
     const relationships: ErdDocument['relationships'] = [];
+    const isRelationshipSide = (value: unknown): value is ErdRelationshipSide =>
+      value === 'left' || value === 'right' || value === 'top' || value === 'bottom';
     const validCardinalities: ErdCardinality[] = [
       'one-to-one',
       'one-to-many',
@@ -383,6 +402,14 @@ export class ErdStoreService {
       ) {
         throw new Error('Invalid relationship cardinality.');
       }
+      const sourceSide = relationship['sourceSide'];
+      const targetSide = relationship['targetSide'];
+      if (
+        (sourceSide !== undefined && !isRelationshipSide(sourceSide)) ||
+        (targetSide !== undefined && !isRelationshipSide(targetSide))
+      ) {
+        throw new Error('Invalid relationship side.');
+      }
       const sourceEntity = entities.find(
         (entity) => entity.id === relationship['sourceEntityId']
       );
@@ -404,7 +431,9 @@ export class ErdStoreService {
         sourceFieldId: relationship['sourceFieldId'],
         targetEntityId: relationship['targetEntityId'],
         targetFieldId: relationship['targetFieldId'],
-        cardinality: relationship['cardinality'] as ErdCardinality
+        cardinality: relationship['cardinality'] as ErdCardinality,
+        ...(sourceSide === undefined ? {} : { sourceSide }),
+        ...(targetSide === undefined ? {} : { targetSide })
       });
     }
 

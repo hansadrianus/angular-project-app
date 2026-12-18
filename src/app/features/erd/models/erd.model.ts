@@ -10,6 +10,8 @@ export type ErdDataType =
 
 export type ErdCardinality = 'one-to-one' | 'one-to-many' | 'many-to-many';
 
+export type ErdRelationshipSide = 'left' | 'right' | 'top' | 'bottom';
+
 export interface ErdPosition {
   x: number;
   y: number;
@@ -39,6 +41,8 @@ export interface ErdRelationship {
   targetEntityId: string;
   targetFieldId: string;
   cardinality: ErdCardinality;
+  sourceSide?: ErdRelationshipSide;
+  targetSide?: ErdRelationshipSide;
 }
 
 export interface ErdDocument {

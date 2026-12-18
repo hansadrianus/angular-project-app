@@ -1,7 +1,12 @@
 import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { ErdEntity, ErdField, ErdRelationship } from './models/erd.model';
+import {
+  ErdEntity,
+  ErdField,
+  ErdRelationship,
+  ErdRelationshipSide
+} from './models/erd.model';
 import { ERD_DATA_TYPES, ErdStoreService } from './services/erd-store.service';
 
 interface ContextMenuState {
@@ -22,6 +27,16 @@ interface ConnectionDraft {
   pointerY: number;
 }
 
+interface EndpointDragDraft {
+  relationshipId: string;
+  endpoint: 'source' | 'target';
+  entityId: string;
+  side: ErdRelationshipSide;
+  startX: number;
+  startY: number;
+  hasMoved: boolean;
+}
+
 @Component({
   selector: 'app-erd',
   imports: [FormsModule, RouterLink],
@@ -34,6 +49,8 @@ export class ErdComponent {
   readonly menu = signal<ContextMenuState | null>(null);
   readonly relationshipEditor = signal(false);
   readonly connectionDraft = signal<ConnectionDraft | null>(null);
+  readonly endpointDrag = signal<EndpointDragDraft | null>(null);
+  readonly relationshipEndpoints = ['source', 'target'] as const;
   readonly sourceEntityId = signal('');
   readonly sourceFieldId = signal('');
   readonly targetEntityId = signal('');
@@ -197,13 +214,15 @@ export class ErdComponent {
   }
 
   updateConnectionPreview(event: PointerEvent): void {
-    if (!this.connectionDraft()) return;
     const canvas = (event.currentTarget as HTMLElement).closest<HTMLElement>('.canvas');
     if (!canvas) return;
     const point = this.toCanvasPoint(event.clientX, event.clientY, canvas);
-    this.connectionDraft.update((draft) =>
-      draft ? { ...draft, pointerX: point.x, pointerY: point.y } : null
-    );
+    if (this.connectionDraft()) {
+      this.connectionDraft.update((draft) =>
+        draft ? { ...draft, pointerX: point.x, pointerY: point.y } : null
+      );
+    }
+    this.updateEndpointDrag(event);
   }
 
   finishConnection(targetEntityId: string | null): void {
@@ -219,11 +238,29 @@ export class ErdComponent {
   }
 
   onPointerUp(event: PointerEvent): void {
+    const endpointDraft = this.endpointDrag();
+    if (endpointDraft) {
+      this.updateEndpointDrag(event);
+      const node = this.entityNode(endpointDraft.entityId);
+      const rect = node?.getBoundingClientRect();
+      const droppedOnEntity =
+        rect &&
+        event.clientX >= rect.left &&
+        event.clientX <= rect.right &&
+        event.clientY >= rect.top &&
+        event.clientY <= rect.bottom;
+      this.finishEndpointDrag(droppedOnEntity ? endpointDraft.entityId : null);
+    }
     const pointerTarget = document.elementFromPoint?.(event.clientX, event.clientY) ?? event.target;
     const target = pointerTarget instanceof Element
       ? pointerTarget.closest<HTMLElement>('.canvas [data-entity-id]')?.dataset['entityId'] ?? null
       : null;
     this.finishConnection(target);
+  }
+
+  onPointerCancel(): void {
+    this.finishEndpointDrag(null);
+    this.finishConnection(null);
   }
 
   connectionPreviewPath(): string {
@@ -421,6 +458,46 @@ export class ErdComponent {
     this.selectedRelationshipId.set(relationshipId);
   }
 
+  startRelationshipEndpointDrag(relationshipId: string, event: PointerEvent): void {
+    this.selectRelationship(relationshipId);
+    if (event.button !== 0) return;
+
+    const canvas = (event.currentTarget as SVGPathElement).closest<HTMLElement>('.canvas');
+    if (!canvas) return;
+
+    const point = this.toCanvasPoint(event.clientX, event.clientY, canvas);
+    const relationship = this.store.document().relationships.find(
+      (candidate) => candidate.id === relationshipId
+    );
+    if (!relationship) return;
+
+    const sourcePoint = this.relationshipEndpointFor(relationship, 'source');
+    const targetPoint = this.relationshipEndpointFor(relationship, 'target');
+    const sourceDistance = Math.hypot(point.x - sourcePoint.x, point.y - sourcePoint.y);
+    const targetDistance = Math.hypot(point.x - targetPoint.x, point.y - targetPoint.y);
+    if (Math.min(sourceDistance, targetDistance) > 28 || sourceDistance === targetDistance) return;
+
+    this.startEndpointDrag(
+      relationshipId,
+      sourceDistance < targetDistance ? 'source' : 'target',
+      event
+    );
+  }
+
+  relationshipAccessibleLabel(relationship: ErdRelationship): string {
+    const entities = this.store.document().entities;
+    const source = entities.find((entity) => entity.id === relationship.sourceEntityId);
+    const target = entities.find((entity) => entity.id === relationship.targetEntityId);
+    return `Relationship from ${source?.name ?? 'unknown entity'} to ${target?.name ?? 'unknown entity'}. Press Enter or Space to adjust endpoints.`;
+  }
+
+  onRelationshipKeydown(event: KeyboardEvent, relationshipId: string): void {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.selectRelationship(relationshipId);
+  }
+
   onRelationshipContextMenu(event: MouseEvent, relationshipId: string): void {
     event.preventDefault();
     event.stopPropagation();
@@ -436,6 +513,161 @@ export class ErdComponent {
     return endpoint === 'source' ? 'erd-one' : 'erd-many';
   }
 
+  relationshipSide(
+    entity: ErdEntity,
+    other: ErdEntity,
+    explicitSide?: ErdRelationshipSide,
+    endpoint: 'source' | 'target' = 'source'
+  ): ErdRelationshipSide {
+    if (explicitSide) return explicitSide;
+    if (!entity.position || !other.position) return endpoint === 'source' ? 'right' : 'left';
+
+    const entitySize = this.relationshipEntitySize(entity);
+    const otherSize = this.relationshipEntitySize(other);
+    const dx =
+      other.position.x +
+      otherSize.width / 2 -
+      (entity.position.x + entitySize.width / 2);
+    const dy =
+      other.position.y +
+      otherSize.height / 2 -
+      (entity.position.y + entitySize.height / 2);
+    if (dx === 0 && dy === 0) return endpoint === 'source' ? 'right' : 'left';
+
+    if (Math.abs(dx) >= Math.abs(dy)) {
+      return dx >= 0 ? 'right' : 'left';
+    }
+    return dy >= 0 ? 'bottom' : 'top';
+  }
+
+  relationshipEndpoint(entity: ErdEntity, side: ErdRelationshipSide): { x: number; y: number } {
+    if (!entity.position) return { x: 0, y: 0 };
+    const size = this.relationshipEntitySize(entity);
+    switch (side) {
+      case 'left':
+        return { x: entity.position.x, y: entity.position.y + size.height / 2 };
+      case 'right':
+        return { x: entity.position.x + size.width, y: entity.position.y + size.height / 2 };
+      case 'top':
+        return { x: entity.position.x + size.width / 2, y: entity.position.y };
+      case 'bottom':
+        return { x: entity.position.x + size.width / 2, y: entity.position.y + size.height };
+    }
+  }
+
+  relationshipEndpointFor(
+    relationship: ErdRelationship,
+    endpoint: 'source' | 'target'
+  ): { x: number; y: number } {
+    const entities = this.store.document().entities;
+    const entityId =
+      endpoint === 'source' ? relationship.sourceEntityId : relationship.targetEntityId;
+    const otherEntityId =
+      endpoint === 'source' ? relationship.targetEntityId : relationship.sourceEntityId;
+    const entity = entities.find((candidate) => candidate.id === entityId);
+    const other = entities.find((candidate) => candidate.id === otherEntityId);
+    if (!entity || !other) return { x: 0, y: 0 };
+    return this.relationshipEndpoint(
+      entity,
+      this.relationshipEndpointSide(relationship, entity, other, endpoint)
+    );
+  }
+
+  endpointSideLabel(
+    relationship: ErdRelationship,
+    endpoint: 'source' | 'target'
+  ): string {
+    const entities = this.store.document().entities;
+    const entityId =
+      endpoint === 'source' ? relationship.sourceEntityId : relationship.targetEntityId;
+    const otherEntityId =
+      endpoint === 'source' ? relationship.targetEntityId : relationship.sourceEntityId;
+    const entity = entities.find((candidate) => candidate.id === entityId);
+    const other = entities.find((candidate) => candidate.id === otherEntityId);
+    if (!entity || !other) return `${endpoint} endpoint`;
+    const side = this.relationshipEndpointSide(relationship, entity, other, endpoint);
+    return `${endpoint === 'source' ? 'Source' : 'Target'} endpoint, side ${side}`;
+  }
+
+  startEndpointDrag(
+    relationshipId: string,
+    endpoint: 'source' | 'target',
+    event: PointerEvent
+  ): void {
+    const relationship = this.store.document().relationships.find(
+      (candidate) => candidate.id === relationshipId
+    );
+    if (!relationship) return;
+    const entityId =
+      endpoint === 'source' ? relationship.sourceEntityId : relationship.targetEntityId;
+    const entity = this.store.document().entities.find((candidate) => candidate.id === entityId);
+    const otherId =
+      endpoint === 'source' ? relationship.targetEntityId : relationship.sourceEntityId;
+    const other = this.store.document().entities.find((candidate) => candidate.id === otherId);
+    if (!entity || !other) return;
+
+    const explicitSide =
+      endpoint === 'source' ? relationship.sourceSide : relationship.targetSide;
+    this.endpointDrag.set({
+      relationshipId,
+      endpoint,
+      entityId,
+      side: this.relationshipSide(entity, other, explicitSide, endpoint),
+      startX: event.clientX,
+      startY: event.clientY,
+      hasMoved: false
+    });
+    this.selectedRelationshipId.set(relationshipId);
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
+  updateEndpointDrag(event: PointerEvent): void {
+    const draft = this.endpointDrag();
+    if (!draft) return;
+    const entity = this.store.document().entities.find(
+      (candidate) => candidate.id === draft.entityId
+    );
+    const node = this.entityNode(draft.entityId);
+    if (!entity || !node) return;
+
+    const rect = node.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    this.endpointDrag.set({
+      ...draft,
+      side: this.nearestEntitySide(rect, event.clientX, event.clientY),
+      hasMoved:
+        draft.hasMoved ||
+        Math.hypot(event.clientX - draft.startX, event.clientY - draft.startY) >= 4
+    });
+  }
+
+  finishEndpointDrag(targetEntityId: string | null): void {
+    const draft = this.endpointDrag();
+    this.endpointDrag.set(null);
+    if (draft?.hasMoved && targetEntityId === draft.entityId) {
+      this.store.updateRelationshipSide(draft.relationshipId, draft.endpoint, draft.side);
+    }
+  }
+
+  onEndpointKeydown(
+    event: KeyboardEvent,
+    relationshipId: string,
+    endpoint: 'source' | 'target'
+  ): void {
+    const sides: Record<string, ErdRelationshipSide> = {
+      ArrowLeft: 'left',
+      ArrowRight: 'right',
+      ArrowUp: 'top',
+      ArrowDown: 'bottom'
+    };
+    const side = sides[event.key];
+    if (!side) return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.store.updateRelationshipSide(relationshipId, endpoint, side);
+  }
+
   relationshipPath(relationship: ErdRelationship): string {
     const source = this.store.document().entities.find(
       (entity) => entity.id === relationship.sourceEntityId
@@ -444,13 +676,97 @@ export class ErdComponent {
       (entity) => entity.id === relationship.targetEntityId
     );
     if (!source?.position || !target?.position) return '';
-    const sourceIsLeft = source.position.x <= target.position.x;
-    const sx = source.position.x + (sourceIsLeft ? 220 : 0);
-    const sy = source.position.y + 70;
-    const tx = target.position.x + (sourceIsLeft ? 0 : 220);
-    const ty = target.position.y + 70;
-    const mid = (sx + tx) / 2;
-    return `M ${sx} ${sy} C ${mid} ${sy}, ${mid} ${ty}, ${tx} ${ty}`;
+    const sourcePoint = this.relationshipEndpointFor(relationship, 'source');
+    const targetPoint = this.relationshipEndpointFor(relationship, 'target');
+    const sourceSide = this.endpointSideFor(relationship, 'source');
+    const targetSide = this.endpointSideFor(relationship, 'target');
+    const controlOffset = 48;
+    const sourceControl = this.offsetEndpoint(sourcePoint, sourceSide, controlOffset);
+    const targetControl = this.offsetEndpoint(targetPoint, targetSide, controlOffset);
+    return `M ${sourcePoint.x} ${sourcePoint.y} C ${sourceControl.x} ${sourceControl.y}, ${targetControl.x} ${targetControl.y}, ${targetPoint.x} ${targetPoint.y}`;
+  }
+
+  private endpointSideFor(
+    relationship: ErdRelationship,
+    endpoint: 'source' | 'target'
+  ): ErdRelationshipSide {
+    const entityId =
+      endpoint === 'source' ? relationship.sourceEntityId : relationship.targetEntityId;
+    const otherId =
+      endpoint === 'source' ? relationship.targetEntityId : relationship.sourceEntityId;
+    const entities = this.store.document().entities;
+    const entity = entities.find((candidate) => candidate.id === entityId);
+    const other = entities.find((candidate) => candidate.id === otherId);
+    if (!entity || !other) return endpoint === 'source' ? 'right' : 'left';
+
+    return this.relationshipEndpointSide(relationship, entity, other, endpoint);
+  }
+
+  private relationshipEndpointSide(
+    relationship: ErdRelationship,
+    entity: ErdEntity,
+    other: ErdEntity,
+    endpoint: 'source' | 'target'
+  ): ErdRelationshipSide {
+    const draft = this.endpointDrag();
+    const previewSide =
+      draft?.relationshipId === relationship.id && draft.endpoint === endpoint
+        ? draft.side
+        : undefined;
+    const explicitSide =
+      previewSide ??
+      (endpoint === 'source' ? relationship.sourceSide : relationship.targetSide);
+    return this.relationshipSide(entity, other, explicitSide, endpoint);
+  }
+
+  private relationshipEntitySize(entity: ErdEntity): { width: number; height: number } {
+    const node = this.entityNode(entity.id);
+    const rect = node?.getBoundingClientRect();
+    if (rect?.width && rect.height) return { width: rect.width, height: rect.height };
+    return {
+      width: 220,
+      height: 35 + entity.fields.length * 27
+    };
+  }
+
+  private entityNode(entityId: string): HTMLElement | undefined {
+    if (typeof document === 'undefined') return undefined;
+    return Array.from(document.querySelectorAll<HTMLElement>('.canvas-node[data-entity-id]')).find(
+      (node) => node.dataset['entityId'] === entityId
+    );
+  }
+
+  private nearestEntitySide(
+    rect: DOMRect,
+    clientX: number,
+    clientY: number
+  ): ErdRelationshipSide {
+    const distances: Array<[ErdRelationshipSide, number]> = [
+      ['left', Math.abs(clientX - rect.left)],
+      ['right', Math.abs(rect.right - clientX)],
+      ['top', Math.abs(clientY - rect.top)],
+      ['bottom', Math.abs(rect.bottom - clientY)]
+    ];
+    return distances.reduce((nearest, current) =>
+      current[1] < nearest[1] ? current : nearest
+    )[0];
+  }
+
+  private offsetEndpoint(
+    point: { x: number; y: number },
+    side: ErdRelationshipSide,
+    distance: number
+  ): { x: number; y: number } {
+    switch (side) {
+      case 'left':
+        return { x: point.x - distance, y: point.y };
+      case 'right':
+        return { x: point.x + distance, y: point.y };
+      case 'top':
+        return { x: point.x, y: point.y - distance };
+      case 'bottom':
+        return { x: point.x, y: point.y + distance };
+    }
   }
 
   triggerImport(): void {

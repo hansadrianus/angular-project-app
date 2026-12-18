@@ -481,8 +481,620 @@ describe('ErdComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.componentInstance.relationshipPath(relationship)).toBe(
-      'M 400 170 C 330 170, 330 170, 260 170'
+      'M 400 131 C 352 131, 308 131, 260 131'
     );
+    fixture.destroy();
+  });
+
+  it('automatically routes horizontal and vertical relationships to facing sides', () => {
+    const store = TestBed.inject(ErdStoreService);
+    store.addEntity('Left');
+    const horizontalSource = store.document().entities[0];
+    store.placeEntity(horizontalSource.id, 40, 60);
+    store.addEntity('Right');
+    const horizontalTarget = store.document().entities[1];
+    store.placeEntity(horizontalTarget.id, 340, 60);
+    store.addRelationship(
+      horizontalSource.id,
+      horizontalSource.fields[0].id,
+      horizontalTarget.id,
+      horizontalTarget.fields[0].id,
+      'one-to-many'
+    );
+    store.addEntity('Lower');
+    const verticalSource = store.document().entities[2];
+    store.placeEntity(verticalSource.id, 40, 300);
+    store.addEntity('Upper');
+    const verticalTarget = store.document().entities[3];
+    store.placeEntity(verticalTarget.id, 40, 60);
+    store.addRelationship(
+      verticalSource.id,
+      verticalSource.fields[0].id,
+      verticalTarget.id,
+      verticalTarget.fields[0].id,
+      'one-to-many'
+    );
+    const [horizontal, vertical] = store.document().relationships;
+
+    const fixture = TestBed.createComponent(ErdComponent);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.relationshipPath(horizontal)).toBe(
+      'M 260 91 C 308 91, 292 91, 340 91'
+    );
+    expect(fixture.componentInstance.relationshipPath(vertical)).toBe(
+      'M 150 300 C 150 252, 150 170, 150 122'
+    );
+    fixture.destroy();
+  });
+
+  it('uses persisted sides for both relationship endpoints', () => {
+    const store = TestBed.inject(ErdStoreService);
+    store.addEntity('Customer');
+    const source = store.document().entities[0];
+    store.placeEntity(source.id, 40, 60);
+    store.addEntity('Order');
+    const target = store.document().entities[1];
+    store.placeEntity(target.id, 340, 60);
+    store.addRelationship(
+      source.id,
+      source.fields[0].id,
+      target.id,
+      target.fields[0].id,
+      'one-to-many'
+    );
+    const relationship = store.document().relationships[0];
+    store.updateRelationshipSide(relationship.id, 'source', 'top');
+    store.updateRelationshipSide(relationship.id, 'target', 'bottom');
+
+    const fixture = TestBed.createComponent(ErdComponent);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.relationshipPath(store.document().relationships[0])).toBe(
+      'M 150 60 C 150 12, 450 170, 450 122'
+    );
+    fixture.destroy();
+  });
+
+  it('keeps cardinality markers attached and oriented along a vertical route', () => {
+    const store = TestBed.inject(ErdStoreService);
+    store.addEntity('Parent');
+    const source = store.document().entities[0];
+    store.placeEntity(source.id, 40, 300);
+    store.addEntity('Child');
+    const target = store.document().entities[1];
+    store.placeEntity(target.id, 40, 60);
+    store.addRelationship(
+      source.id,
+      source.fields[0].id,
+      target.id,
+      target.fields[0].id,
+      'one-to-many'
+    );
+
+    const fixture = TestBed.createComponent(ErdComponent);
+    fixture.detectChanges();
+    const connector = fixture.nativeElement.querySelector(
+      '[data-relationship-id]'
+    ) as SVGPathElement;
+
+    expect(connector.getAttribute('d')).toBe(
+      'M 150 300 C 150 252, 150 170, 150 122'
+    );
+    expect(connector.getAttribute('marker-start')).toBe('url(#erd-one)');
+    expect(connector.getAttribute('marker-end')).toBe('url(#erd-many)');
+    expect(fixture.nativeElement.querySelector('#erd-one')?.getAttribute('orient')).toBe('auto');
+    expect(fixture.nativeElement.querySelector('#erd-many')?.getAttribute('orient')).toBe('auto');
+    fixture.destroy();
+  });
+
+  it('updates endpoint coordinates when an entity moves without losing its side', () => {
+    const store = TestBed.inject(ErdStoreService);
+    store.addEntity('Customer');
+    const source = store.document().entities[0];
+    store.placeEntity(source.id, 40, 60);
+    store.addEntity('Order');
+    const target = store.document().entities[1];
+    store.placeEntity(target.id, 340, 60);
+    store.addRelationship(
+      source.id,
+      source.fields[0].id,
+      target.id,
+      target.fields[0].id,
+      'one-to-many'
+    );
+    const relationship = store.document().relationships[0];
+    store.updateRelationshipSide(relationship.id, 'source', 'top');
+
+    const fixture = TestBed.createComponent(ErdComponent);
+    fixture.detectChanges();
+    expect(
+      fixture.componentInstance.relationshipPath(store.document().relationships[0])
+    ).toContain('M 150 60 ');
+
+    store.placeEntity(source.id, 80, 100);
+
+    expect(fixture.componentInstance.relationshipPath(store.document().relationships[0])).toContain(
+      'M 190 100 '
+    );
+    expect(store.document().relationships[0].sourceSide).toBe('top');
+    fixture.destroy();
+  });
+
+  it('drags only the selected endpoint to each entity side', () => {
+    const store = TestBed.inject(ErdStoreService);
+    store.addEntity('Customer');
+    const source = store.document().entities[0];
+    store.placeEntity(source.id, 40, 60);
+    store.addEntity('Order');
+    const target = store.document().entities[1];
+    store.placeEntity(target.id, 340, 60);
+    store.addRelationship(
+      source.id,
+      source.fields[0].id,
+      target.id,
+      target.fields[0].id,
+      'one-to-many'
+    );
+    const relationship = store.document().relationships[0];
+
+    const fixture = TestBed.createComponent(ErdComponent);
+    fixture.detectChanges();
+    fixture.componentInstance.selectRelationship(relationship.id);
+    fixture.detectChanges();
+    const handle = fixture.nativeElement.querySelector(
+      '[data-endpoint="source"]'
+    ) as SVGElement;
+    const sourceNode = fixture.nativeElement.querySelector(
+      `[data-entity-id="${source.id}"]`
+    ) as HTMLElement;
+    const canvas = fixture.nativeElement.querySelector('.canvas') as HTMLElement;
+    vi.spyOn(sourceNode, 'getBoundingClientRect').mockReturnValue(new DOMRect(40, 60, 220, 120));
+    const elementFromPoint = vi.fn().mockReturnValue(handle);
+    const previousElementFromPoint = Object.getOwnPropertyDescriptor(document, 'elementFromPoint');
+    Object.defineProperty(document, 'elementFromPoint', {
+      configurable: true,
+      value: elementFromPoint
+    });
+
+    const sidePoints = [
+      { side: 'left', x: 42, y: 120 },
+      { side: 'right', x: 258, y: 120 },
+      { side: 'top', x: 150, y: 62 },
+      { side: 'bottom', x: 150, y: 178 }
+    ] as const;
+    try {
+      for (const point of sidePoints) {
+        handle.dispatchEvent(
+          new MouseEvent('pointerdown', { bubbles: true, clientX: 150, clientY: 120 })
+        );
+        canvas.dispatchEvent(
+          new MouseEvent('pointermove', { bubbles: true, clientX: point.x, clientY: point.y })
+        );
+        window.dispatchEvent(
+          new MouseEvent('pointerup', { bubbles: true, clientX: point.x, clientY: point.y })
+        );
+        fixture.detectChanges();
+
+        expect(store.document().relationships[0].sourceSide).toBe(point.side);
+        expect(store.document().relationships[0].targetSide).toBeUndefined();
+      }
+    } finally {
+      if (previousElementFromPoint) {
+        Object.defineProperty(document, 'elementFromPoint', previousElementFromPoint);
+      } else {
+        Reflect.deleteProperty(document, 'elementFromPoint');
+      }
+      fixture.destroy();
+    }
+  });
+
+  it('leaves the saved side unchanged when an endpoint drag is canceled or released outside its entity', () => {
+    const store = TestBed.inject(ErdStoreService);
+    store.addEntity('Customer');
+    const source = store.document().entities[0];
+    store.placeEntity(source.id, 40, 60);
+    store.addEntity('Order');
+    const target = store.document().entities[1];
+    store.placeEntity(target.id, 340, 60);
+    store.addRelationship(
+      source.id,
+      source.fields[0].id,
+      target.id,
+      target.fields[0].id,
+      'one-to-many'
+    );
+    const relationship = store.document().relationships[0];
+    store.updateRelationshipSide(relationship.id, 'source', 'left');
+
+    const fixture = TestBed.createComponent(ErdComponent);
+    fixture.detectChanges();
+    fixture.componentInstance.selectRelationship(relationship.id);
+    fixture.detectChanges();
+    const handle = fixture.nativeElement.querySelector(
+      '[data-endpoint="source"]'
+    ) as SVGElement;
+    const sourceNode = fixture.nativeElement.querySelector(
+      `[data-entity-id="${source.id}"]`
+    ) as HTMLElement;
+    const canvas = fixture.nativeElement.querySelector('.canvas') as HTMLElement;
+    vi.spyOn(sourceNode, 'getBoundingClientRect').mockReturnValue(new DOMRect(40, 60, 220, 120));
+    const elementFromPoint = vi.fn().mockReturnValue(canvas);
+    const previousElementFromPoint = Object.getOwnPropertyDescriptor(document, 'elementFromPoint');
+    Object.defineProperty(document, 'elementFromPoint', {
+      configurable: true,
+      value: elementFromPoint
+    });
+    try {
+      handle.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, clientX: 42, clientY: 120 }));
+      canvas.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 150, clientY: 62 }));
+      window.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, clientX: 500, clientY: 400 }));
+      fixture.detectChanges();
+      expect(store.document().relationships[0].sourceSide).toBe('left');
+
+      elementFromPoint.mockReturnValue(sourceNode);
+      handle.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, clientX: 42, clientY: 120 }));
+      canvas.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 150, clientY: 178 }));
+      window.dispatchEvent(new MouseEvent('pointercancel', { bubbles: true }));
+      fixture.detectChanges();
+
+      expect(store.document().relationships[0].sourceSide).toBe('left');
+    } finally {
+      if (previousElementFromPoint) {
+        Object.defineProperty(document, 'elementFromPoint', previousElementFromPoint);
+      } else {
+        Reflect.deleteProperty(document, 'elementFromPoint');
+      }
+      fixture.destroy();
+    }
+  });
+
+  it('changes the focused endpoint side with arrow keys', () => {
+    const store = TestBed.inject(ErdStoreService);
+    store.addEntity('Customer');
+    const source = store.document().entities[0];
+    store.placeEntity(source.id, 40, 60);
+    store.addEntity('Order');
+    const target = store.document().entities[1];
+    store.placeEntity(target.id, 340, 60);
+    store.addRelationship(
+      source.id,
+      source.fields[0].id,
+      target.id,
+      target.fields[0].id,
+      'one-to-many'
+    );
+    const relationship = store.document().relationships[0];
+
+    const fixture = TestBed.createComponent(ErdComponent);
+    fixture.detectChanges();
+    fixture.componentInstance.selectRelationship(relationship.id);
+    fixture.detectChanges();
+    const handle = fixture.nativeElement.querySelector(
+      '[data-endpoint="source"]'
+    ) as SVGElement;
+    const directions = [
+      { key: 'ArrowLeft', side: 'left' },
+      { key: 'ArrowRight', side: 'right' },
+      { key: 'ArrowUp', side: 'top' },
+      { key: 'ArrowDown', side: 'bottom' }
+    ] as const;
+
+    expect(handle.getAttribute('aria-label')).toContain('Source endpoint');
+    for (const direction of directions) {
+      handle.dispatchEvent(
+        new KeyboardEvent('keydown', { key: direction.key, bubbles: true, cancelable: true })
+      );
+      fixture.detectChanges();
+      expect(store.document().relationships[0].sourceSide).toBe(direction.side);
+      expect(store.document().relationships[0].targetSide).toBeUndefined();
+    }
+    fixture.destroy();
+  });
+
+  it('starts a drag from the source line endpoint without visible pointer controls', () => {
+    const store = TestBed.inject(ErdStoreService);
+    store.addEntity('Customer');
+    const source = store.document().entities[0];
+    store.placeEntity(source.id, 40, 60);
+    store.addEntity('Order');
+    const target = store.document().entities[1];
+    store.placeEntity(target.id, 340, 60);
+    store.addRelationship(
+      source.id,
+      source.fields[0].id,
+      target.id,
+      target.fields[0].id,
+      'one-to-many'
+    );
+    const relationship = store.document().relationships[0];
+
+    const fixture = TestBed.createComponent(ErdComponent);
+    fixture.detectChanges();
+    const hitArea = fixture.nativeElement.querySelector(
+      '.relationship-hit-area'
+    ) as SVGPathElement | null;
+    expect(hitArea).toBeTruthy();
+    if (!hitArea) {
+      fixture.destroy();
+      return;
+    }
+    const sourceNode = fixture.nativeElement.querySelector(
+      `[data-entity-id="${source.id}"]`
+    ) as HTMLElement;
+    vi.spyOn(sourceNode, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(40, 60, 220, 62)
+    );
+    const canvas = fixture.nativeElement.querySelector('.canvas') as HTMLElement;
+
+    hitArea.dispatchEvent(
+      new MouseEvent('pointerdown', { bubbles: true, clientX: 260, clientY: 91 })
+    );
+    canvas.dispatchEvent(
+      new MouseEvent('pointermove', { bubbles: true, clientX: 42, clientY: 91 })
+    );
+    window.dispatchEvent(
+      new MouseEvent('pointerup', { bubbles: true, clientX: 42, clientY: 91 })
+    );
+
+    expect(store.document().relationships[0].sourceSide).toBe('left');
+    expect(store.document().relationships[0].targetSide).toBeUndefined();
+    fixture.destroy();
+  });
+
+  it('starts a drag from the target line endpoint without changing the source', () => {
+    const store = TestBed.inject(ErdStoreService);
+    store.addEntity('Customer');
+    const source = store.document().entities[0];
+    store.placeEntity(source.id, 40, 60);
+    store.addEntity('Order');
+    const target = store.document().entities[1];
+    store.placeEntity(target.id, 340, 60);
+    store.addRelationship(
+      source.id,
+      source.fields[0].id,
+      target.id,
+      target.fields[0].id,
+      'one-to-many'
+    );
+    const fixture = TestBed.createComponent(ErdComponent);
+    fixture.detectChanges();
+    const hitArea = fixture.nativeElement.querySelector(
+      '.relationship-hit-area'
+    ) as SVGPathElement | null;
+    expect(hitArea).toBeTruthy();
+    if (!hitArea) {
+      fixture.destroy();
+      return;
+    }
+    const targetNode = fixture.nativeElement.querySelector(
+      `[data-entity-id="${target.id}"]`
+    ) as HTMLElement;
+    vi.spyOn(targetNode, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(340, 60, 220, 62)
+    );
+    const canvas = fixture.nativeElement.querySelector('.canvas') as HTMLElement;
+
+    hitArea.dispatchEvent(
+      new MouseEvent('pointerdown', { bubbles: true, clientX: 340, clientY: 91 })
+    );
+    canvas.dispatchEvent(
+      new MouseEvent('pointermove', { bubbles: true, clientX: 558, clientY: 91 })
+    );
+    window.dispatchEvent(
+      new MouseEvent('pointerup', { bubbles: true, clientX: 558, clientY: 91 })
+    );
+
+    expect(store.document().relationships[0].sourceSide).toBeUndefined();
+    expect(store.document().relationships[0].targetSide).toBe('right');
+    fixture.destroy();
+  });
+
+  it('selects a connector without changing endpoint sides when pressed away from its ends', () => {
+    const store = TestBed.inject(ErdStoreService);
+    store.addEntity('Customer');
+    const source = store.document().entities[0];
+    store.placeEntity(source.id, 40, 60);
+    store.addEntity('Order');
+    const target = store.document().entities[1];
+    store.placeEntity(target.id, 340, 60);
+    store.addRelationship(
+      source.id,
+      source.fields[0].id,
+      target.id,
+      target.fields[0].id,
+      'one-to-many'
+    );
+    const relationship = store.document().relationships[0];
+
+    const fixture = TestBed.createComponent(ErdComponent);
+    fixture.detectChanges();
+    const hitArea = fixture.nativeElement.querySelector(
+      '.relationship-hit-area'
+    ) as SVGPathElement | null;
+    expect(hitArea).toBeTruthy();
+    if (!hitArea) {
+      fixture.destroy();
+      return;
+    }
+
+    hitArea.dispatchEvent(
+      new MouseEvent('pointerdown', { bubbles: true, clientX: 300, clientY: 91 })
+    );
+    window.dispatchEvent(
+      new MouseEvent('pointerup', { bubbles: true, clientX: 300, clientY: 91 })
+    );
+
+    expect(fixture.componentInstance.selectedRelationshipId()).toBe(relationship.id);
+    expect(fixture.componentInstance.endpointDrag()).toBeNull();
+    expect(store.document().relationships[0].sourceSide).toBeUndefined();
+    expect(store.document().relationships[0].targetSide).toBeUndefined();
+    fixture.destroy();
+  });
+
+  it('does not start an endpoint drag when both endpoints are equally near', () => {
+    const store = TestBed.inject(ErdStoreService);
+    store.addEntity('Customer');
+    const source = store.document().entities[0];
+    store.placeEntity(source.id, 40, 60);
+    store.addEntity('Order');
+    const target = store.document().entities[1];
+    store.placeEntity(target.id, 260, 60);
+    store.addRelationship(
+      source.id,
+      source.fields[0].id,
+      target.id,
+      target.fields[0].id,
+      'one-to-many'
+    );
+    const relationship = store.document().relationships[0];
+
+    const fixture = TestBed.createComponent(ErdComponent);
+    fixture.detectChanges();
+    const hitArea = fixture.nativeElement.querySelector(
+      '.relationship-hit-area'
+    ) as SVGPathElement | null;
+    expect(hitArea).toBeTruthy();
+    if (!hitArea) {
+      fixture.destroy();
+      return;
+    }
+
+    hitArea.dispatchEvent(
+      new MouseEvent('pointerdown', { bubbles: true, clientX: 260, clientY: 91 })
+    );
+
+    expect(fixture.componentInstance.selectedRelationshipId()).toBe(relationship.id);
+    expect(fixture.componentInstance.endpointDrag()).toBeNull();
+    expect(store.document().relationships[0].sourceSide).toBeUndefined();
+    expect(store.document().relationships[0].targetSide).toBeUndefined();
+    fixture.destroy();
+  });
+
+  it('drags the nearer endpoint when both endpoints are within the grab radius', () => {
+    const store = TestBed.inject(ErdStoreService);
+    store.addEntity('Customer');
+    const source = store.document().entities[0];
+    store.placeEntity(source.id, 40, 60);
+    store.addEntity('Order');
+    const target = store.document().entities[1];
+    store.placeEntity(target.id, 270, 60);
+    store.addRelationship(
+      source.id,
+      source.fields[0].id,
+      target.id,
+      target.fields[0].id,
+      'one-to-many'
+    );
+
+    const fixture = TestBed.createComponent(ErdComponent);
+    fixture.detectChanges();
+    const hitArea = fixture.nativeElement.querySelector(
+      '.relationship-hit-area'
+    ) as SVGPathElement;
+    const sourceNode = fixture.nativeElement.querySelector(
+      `[data-entity-id="${source.id}"]`
+    ) as HTMLElement;
+    vi.spyOn(sourceNode, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(40, 60, 220, 62)
+    );
+    const canvas = fixture.nativeElement.querySelector('.canvas') as HTMLElement;
+
+    hitArea.dispatchEvent(
+      new MouseEvent('pointerdown', { bubbles: true, clientX: 262, clientY: 91 })
+    );
+    canvas.dispatchEvent(
+      new MouseEvent('pointermove', { bubbles: true, clientX: 42, clientY: 91 })
+    );
+    window.dispatchEvent(
+      new MouseEvent('pointerup', { bubbles: true, clientX: 42, clientY: 91 })
+    );
+
+    expect(store.document().relationships[0].sourceSide).toBe('left');
+    expect(store.document().relationships[0].targetSide).toBeUndefined();
+    fixture.destroy();
+  });
+
+  it('selects a relationship and reveals endpoint controls from the keyboard', () => {
+    const store = TestBed.inject(ErdStoreService);
+    store.addEntity('Customer');
+    const source = store.document().entities[0];
+    store.placeEntity(source.id, 40, 60);
+    store.addEntity('Order');
+    const target = store.document().entities[1];
+    store.placeEntity(target.id, 340, 60);
+    store.addRelationship(
+      source.id,
+      source.fields[0].id,
+      target.id,
+      target.fields[0].id,
+      'one-to-many'
+    );
+
+    const fixture = TestBed.createComponent(ErdComponent);
+    fixture.detectChanges();
+
+    for (const key of ['Enter', ' ']) {
+      fixture.componentInstance.selectedRelationshipId.set(null);
+      fixture.detectChanges();
+      const connector = fixture.nativeElement.querySelector(
+        '[data-relationship-id]'
+      ) as SVGPathElement;
+
+      expect(connector.getAttribute('role')).toBe('button');
+      expect(connector.getAttribute('tabindex')).toBe('0');
+      expect(connector.getAttribute('aria-label')).toContain('Customer');
+      connector.focus();
+      connector.dispatchEvent(
+        new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+      );
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelectorAll('.relationship-endpoint-handle')).toHaveLength(2);
+    }
+
+    fixture.destroy();
+  });
+
+  it('does not pin an automatically routed endpoint on click without dragging', () => {
+    const store = TestBed.inject(ErdStoreService);
+    store.addEntity('Customer');
+    const source = store.document().entities[0];
+    store.placeEntity(source.id, 40, 60);
+    store.addEntity('Order');
+    const target = store.document().entities[1];
+    store.placeEntity(target.id, 340, 60);
+    store.addRelationship(
+      source.id,
+      source.fields[0].id,
+      target.id,
+      target.fields[0].id,
+      'one-to-many'
+    );
+    const relationship = store.document().relationships[0];
+
+    const fixture = TestBed.createComponent(ErdComponent);
+    fixture.detectChanges();
+    fixture.componentInstance.selectRelationship(relationship.id);
+    fixture.detectChanges();
+    const handle = fixture.nativeElement.querySelector(
+      '[data-endpoint="source"]'
+    ) as HTMLButtonElement;
+    const sourceNode = fixture.nativeElement.querySelector(
+      `[data-entity-id="${source.id}"]`
+    ) as HTMLElement;
+    vi.spyOn(sourceNode, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(40, 60, 220, 62)
+    );
+
+    handle.dispatchEvent(
+      new MouseEvent('pointerdown', { bubbles: true, clientX: 260, clientY: 91 })
+    );
+    window.dispatchEvent(
+      new MouseEvent('pointerup', { bubbles: true, clientX: 260, clientY: 91 })
+    );
+
+    expect(store.document().relationships[0].sourceSide).toBeUndefined();
     fixture.destroy();
   });
 
@@ -524,7 +1136,7 @@ describe('ErdComponent', () => {
     const store = TestBed.inject(ErdStoreService);
     const fixture = TestBed.createComponent(ErdComponent);
     fixture.detectChanges();
-    const input = fixture.nativeElement.querySelector('.hidden') as HTMLInputElement;
+    const input = fixture.nativeElement.querySelector('input[type="file"]') as HTMLInputElement;
 
     const document = {
       format: 'erd-catalog-designer',
