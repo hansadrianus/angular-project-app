@@ -21,6 +21,7 @@ interface ContextMenuState {
 
 interface ConnectionDraft {
   sourceEntityId: string;
+  sourceSide?: ErdRelationshipSide;
   sourceX: number;
   sourceY: number;
   pointerX: number;
@@ -60,6 +61,7 @@ export class ErdComponent {
   readonly editingEntityId = signal<string | null>(null);
   readonly importInput = viewChild<ElementRef<HTMLInputElement>>('importInput');
 
+  private relationshipSourceSide: ErdRelationshipSide | undefined;
   private nodeDrag: {
     entityId: string;
     offsetX: number;
@@ -162,7 +164,7 @@ export class ErdComponent {
   }
 
   onNodeMouseDown(event: MouseEvent, entity: ErdEntity): void {
-    if (!entity.position) return;
+    if (!entity.position || this.connectionDraft()) return;
     const node = event.currentTarget as HTMLElement;
     const rect = node.getBoundingClientRect();
     this.nodeDrag = {
@@ -187,15 +189,72 @@ export class ErdComponent {
     this.nodeDrag = null;
   }
 
-  startConnection(entityId: string, event: PointerEvent): void {
+  startConnectionFromNode(entity: ErdEntity, event: PointerEvent): void {
+    if (!entity.position || event.button !== 0) return;
+
+    const node = event.currentTarget as HTMLElement;
+    const rect = node.getBoundingClientRect();
+    const edges: {
+      side: ErdRelationshipSide;
+      distance: number;
+      coordinate: number;
+      start: number;
+      end: number;
+    }[] = [
+      {
+        side: 'top',
+        distance: Math.abs(event.clientY - rect.top),
+        coordinate: event.clientX,
+        start: rect.left,
+        end: rect.right
+      },
+      {
+        side: 'right',
+        distance: Math.abs(event.clientX - rect.right),
+        coordinate: event.clientY,
+        start: rect.top,
+        end: rect.bottom
+      },
+      {
+        side: 'bottom',
+        distance: Math.abs(event.clientY - rect.bottom),
+        coordinate: event.clientX,
+        start: rect.left,
+        end: rect.right
+      },
+      {
+        side: 'left',
+        distance: Math.abs(event.clientX - rect.left),
+        coordinate: event.clientY,
+        start: rect.top,
+        end: rect.bottom
+      }
+    ];
+    const edgeCandidates = edges.filter(
+      (edge) =>
+        edge.distance <= 12 &&
+        edge.coordinate >= edge.start + 12 &&
+        edge.coordinate <= edge.end - 12
+    );
+
+    if (edgeCandidates.length !== 1) return;
+    this.startConnection(entity.id, event, edgeCandidates[0].side);
+  }
+
+  startConnection(
+    entityId: string,
+    event: PointerEvent,
+    sourceSide?: ErdRelationshipSide
+  ): void {
     const entity = this.store.document().entities.find((item) => item.id === entityId);
     const handle = event.currentTarget as HTMLElement;
     const canvas = handle.closest<HTMLElement>('.canvas');
     if (!entity?.position || !canvas) return;
 
     const handleRect = handle.getBoundingClientRect();
-    const sourcePoint =
-      handleRect.width || handleRect.height
+    const sourcePoint = sourceSide
+      ? this.relationshipEndpoint(entity, sourceSide)
+      : handleRect.width || handleRect.height
         ? this.toCanvasPoint(
             handleRect.left + handleRect.width / 2,
             handleRect.top + handleRect.height / 2,
@@ -205,11 +264,13 @@ export class ErdComponent {
     const pointerPoint = this.toCanvasPoint(event.clientX, event.clientY, canvas);
     this.connectionDraft.set({
       sourceEntityId: entityId,
+      ...(sourceSide === undefined ? {} : { sourceSide }),
       sourceX: sourcePoint.x,
       sourceY: sourcePoint.y,
       pointerX: pointerPoint.x,
       pointerY: pointerPoint.y
     });
+    if (sourceSide) event.preventDefault();
     event.stopPropagation();
   }
 
@@ -234,7 +295,7 @@ export class ErdComponent {
     const source = entities.find((entity) => entity.id === draft.sourceEntityId);
     const target = entities.find((entity) => entity.id === targetEntityId);
     if (!source || !target) return;
-    this.openRelationshipEditor(source.id, target.id);
+    this.openRelationshipEditor(source.id, target.id, draft.sourceSide);
   }
 
   onPointerUp(event: PointerEvent): void {
@@ -385,7 +446,11 @@ export class ErdComponent {
     this.store.updateField(entityId, fieldId, { [property]: value });
   }
 
-  openRelationshipEditor(sourceEntityId?: string, targetEntityId?: string): void {
+  openRelationshipEditor(
+    sourceEntityId?: string,
+    targetEntityId?: string,
+    sourceSide?: ErdRelationshipSide
+  ): void {
     const entities = this.store.document().entities;
     const source =
       entities.find((entity) => entity.id === sourceEntityId) ?? entities[0];
@@ -401,6 +466,7 @@ export class ErdComponent {
     this.targetFieldId.set(
       target?.fields[0]?.id ?? ''
     );
+    this.relationshipSourceSide = sourceSide;
     this.relationshipEditor.set(true);
   }
 
@@ -416,6 +482,7 @@ export class ErdComponent {
   }
 
   onSourceEntityChange(entityId: string): void {
+    if (this.sourceEntityId() !== entityId) this.relationshipSourceSide = undefined;
     this.sourceEntityId.set(entityId);
     const entity = this.store.document().entities.find((item) => item.id === entityId);
     this.sourceFieldId.set(entity?.fields[0]?.id ?? '');
@@ -442,7 +509,8 @@ export class ErdComponent {
       this.sourceFieldId(),
       this.targetEntityId(),
       this.targetFieldId(),
-      this.cardinality()
+      this.cardinality(),
+      this.relationshipSourceSide
     );
     this.relationshipEditor.set(false);
   }
@@ -488,7 +556,7 @@ export class ErdComponent {
     const entities = this.store.document().entities;
     const source = entities.find((entity) => entity.id === relationship.sourceEntityId);
     const target = entities.find((entity) => entity.id === relationship.targetEntityId);
-    return `Relationship from ${source?.name ?? 'unknown entity'} to ${target?.name ?? 'unknown entity'}. Press Enter or Space to adjust endpoints.`;
+    return `Relationship from ${source?.name ?? 'unknown entity'} to ${target?.name ?? 'unknown entity'}. Click or press Enter or Space to show draggable endpoints.`;
   }
 
   onRelationshipKeydown(event: KeyboardEvent, relationshipId: string): void {

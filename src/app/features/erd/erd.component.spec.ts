@@ -171,6 +171,327 @@ describe('ErdComponent', () => {
     fixture.destroy();
   });
 
+  it('starts a relationship draft from each entity edge without moving the entity', () => {
+    const store = TestBed.inject(ErdStoreService);
+    store.addEntity('Customer');
+    const source = store.document().entities[0];
+    store.placeEntity(source.id, 40, 60);
+    const fixture = TestBed.createComponent(ErdComponent);
+    fixture.detectChanges();
+
+    const node = fixture.nativeElement.querySelector(
+      `[data-entity-id="${source.id}"]`
+    ) as HTMLElement;
+    vi.spyOn(node, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(40, 60, 220, 62)
+    );
+    const canvas = fixture.nativeElement.querySelector('.canvas') as HTMLElement;
+    const edgeStarts = [
+      { side: 'top', x: 150, y: 61, previewStart: 'M 150 60 ' },
+      { side: 'right', x: 259, y: 91, previewStart: 'M 260 91 ' },
+      { side: 'bottom', x: 150, y: 121, previewStart: 'M 150 122 ' },
+      { side: 'left', x: 41, y: 91, previewStart: 'M 40 91 ' }
+    ] as const;
+
+    for (const edge of edgeStarts) {
+      node.dispatchEvent(
+        new MouseEvent('pointerdown', {
+          bubbles: true,
+          cancelable: true,
+          button: 0,
+          clientX: edge.x,
+          clientY: edge.y
+        })
+      );
+      fixture.detectChanges();
+
+      expect(fixture.componentInstance.connectionPreviewPath()).toContain(
+        edge.previewStart
+      );
+
+      node.dispatchEvent(
+        new MouseEvent('mousedown', {
+          bubbles: true,
+          clientX: edge.x,
+          clientY: edge.y
+        })
+      );
+      canvas.dispatchEvent(
+        new MouseEvent('mousemove', {
+          bubbles: true,
+          clientX: edge.x + 30,
+          clientY: edge.y + 30
+        })
+      );
+      expect(store.document().entities[0].position).toEqual({ x: 40, y: 60 });
+      fixture.componentInstance.onPointerCancel();
+    }
+
+    fixture.destroy();
+  });
+
+  it('drops a source-edge connection onto another entity and saves its source side', () => {
+    const store = TestBed.inject(ErdStoreService);
+    store.addEntity('Customer');
+    const source = store.document().entities[0];
+    store.placeEntity(source.id, 40, 60);
+    store.addEntity('Order');
+    const target = store.document().entities[1];
+    store.placeEntity(target.id, 340, 60);
+
+    const fixture = TestBed.createComponent(ErdComponent);
+    fixture.detectChanges();
+    const sourceNode = fixture.nativeElement.querySelector(
+      `[data-entity-id="${source.id}"]`
+    ) as HTMLElement;
+    vi.spyOn(sourceNode, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(40, 60, 220, 62)
+    );
+    sourceNode.dispatchEvent(
+      new MouseEvent('pointerdown', {
+        bubbles: true,
+        cancelable: true,
+        button: 0,
+        clientX: 150,
+        clientY: 61
+      })
+    );
+
+    const targetNode = fixture.nativeElement.querySelector(
+      `[data-entity-id="${target.id}"]`
+    ) as HTMLElement;
+    targetNode.dispatchEvent(
+      new MouseEvent('pointerup', { bubbles: true, clientX: 340, clientY: 90 })
+    );
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.relationshipEditor()).toBe(true);
+    expect(fixture.componentInstance.sourceEntityId()).toBe(source.id);
+    expect(fixture.componentInstance.targetEntityId()).toBe(target.id);
+
+    const createButton = fixture.nativeElement.querySelector(
+      '.relationship-editor button.primary'
+    ) as HTMLButtonElement;
+    createButton.click();
+
+    expect(store.document().relationships).toHaveLength(1);
+    expect(store.document().relationships[0].sourceSide).toBe('top');
+    expect(store.document().relationships[0].targetSide).toBeUndefined();
+    fixture.destroy();
+  });
+
+  it('clears the dragged source side when the source entity changes', () => {
+    const store = TestBed.inject(ErdStoreService);
+    store.addEntity('Customer');
+    const source = store.document().entities[0];
+    store.placeEntity(source.id, 40, 60);
+    store.addEntity('Order');
+    const target = store.document().entities[1];
+    store.placeEntity(target.id, 340, 60);
+    store.addEntity('Supplier');
+    const alternateSource = store.document().entities[2];
+
+    const fixture = TestBed.createComponent(ErdComponent);
+    fixture.detectChanges();
+    const sourceNode = fixture.nativeElement.querySelector(
+      `[data-entity-id="${source.id}"]`
+    ) as HTMLElement;
+    vi.spyOn(sourceNode, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(40, 60, 220, 62)
+    );
+    sourceNode.dispatchEvent(
+      new MouseEvent('pointerdown', {
+        bubbles: true,
+        cancelable: true,
+        button: 0,
+        clientX: 150,
+        clientY: 61
+      })
+    );
+    const targetNode = fixture.nativeElement.querySelector(
+      `[data-entity-id="${target.id}"]`
+    ) as HTMLElement;
+    targetNode.dispatchEvent(
+      new MouseEvent('pointerup', { bubbles: true, clientX: 340, clientY: 90 })
+    );
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.relationshipEditor()).toBe(true);
+    const sourceSelect = fixture.nativeElement.querySelector(
+      '.relationship-editor select'
+    ) as HTMLSelectElement;
+    sourceSelect.value = alternateSource.id;
+    sourceSelect.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+    const createButton = fixture.nativeElement.querySelector(
+      '.relationship-editor button.primary'
+    ) as HTMLButtonElement;
+    createButton.click();
+
+    expect(store.document().relationships[0].sourceEntityId).toBe(alternateSource.id);
+    expect(store.document().relationships[0].sourceSide).toBeUndefined();
+    fixture.destroy();
+  });
+
+  it('does not start an edge connection from an ambiguous corner', () => {
+    const store = TestBed.inject(ErdStoreService);
+    store.addEntity('Customer');
+    const source = store.document().entities[0];
+    store.placeEntity(source.id, 40, 60);
+    const fixture = TestBed.createComponent(ErdComponent);
+    fixture.detectChanges();
+    const node = fixture.nativeElement.querySelector(
+      `[data-entity-id="${source.id}"]`
+    ) as HTMLElement;
+    vi.spyOn(node, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(40, 60, 220, 62)
+    );
+
+    node.dispatchEvent(
+      new MouseEvent('pointerdown', {
+        bubbles: true,
+        cancelable: true,
+        button: 0,
+        clientX: 150,
+        clientY: 61
+      })
+    );
+    expect(fixture.componentInstance.connectionDraft()).not.toBeNull();
+    fixture.componentInstance.onPointerCancel();
+
+    node.dispatchEvent(
+      new MouseEvent('pointerdown', {
+        bubbles: true,
+        cancelable: true,
+        button: 0,
+        clientX: 41,
+        clientY: 61
+      })
+    );
+
+    expect(fixture.componentInstance.connectionDraft()).toBeNull();
+    fixture.destroy();
+  });
+
+  it('ignores non-primary pointer presses on entity edges', () => {
+    const store = TestBed.inject(ErdStoreService);
+    store.addEntity('Customer');
+    const source = store.document().entities[0];
+    store.placeEntity(source.id, 40, 60);
+    const fixture = TestBed.createComponent(ErdComponent);
+    fixture.detectChanges();
+    const node = fixture.nativeElement.querySelector(
+      `[data-entity-id="${source.id}"]`
+    ) as HTMLElement;
+    vi.spyOn(node, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(40, 60, 220, 62)
+    );
+
+    node.dispatchEvent(
+      new MouseEvent('pointerdown', {
+        bubbles: true,
+        cancelable: true,
+        button: 0,
+        clientX: 150,
+        clientY: 61
+      })
+    );
+    expect(fixture.componentInstance.connectionDraft()).not.toBeNull();
+    fixture.componentInstance.onPointerCancel();
+
+    node.dispatchEvent(
+      new MouseEvent('pointerdown', {
+        bubbles: true,
+        cancelable: true,
+        button: 2,
+        clientX: 150,
+        clientY: 61
+      })
+    );
+
+    expect(fixture.componentInstance.connectionDraft()).toBeNull();
+    fixture.destroy();
+  });
+
+  it('cancels edge connections dropped on the source or outside entities', () => {
+    const store = TestBed.inject(ErdStoreService);
+    store.addEntity('Customer');
+    const source = store.document().entities[0];
+    store.placeEntity(source.id, 40, 60);
+    const fixture = TestBed.createComponent(ErdComponent);
+    fixture.detectChanges();
+    const sourceNode = fixture.nativeElement.querySelector(
+      `[data-entity-id="${source.id}"]`
+    ) as HTMLElement;
+    vi.spyOn(sourceNode, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(40, 60, 220, 62)
+    );
+    const startConnection = () =>
+      sourceNode.dispatchEvent(
+        new MouseEvent('pointerdown', {
+          bubbles: true,
+          cancelable: true,
+          button: 0,
+          clientX: 150,
+          clientY: 61
+        })
+      );
+
+    startConnection();
+    expect(fixture.componentInstance.connectionDraft()).not.toBeNull();
+    sourceNode.dispatchEvent(
+      new MouseEvent('pointerup', { bubbles: true, clientX: 150, clientY: 61 })
+    );
+    fixture.detectChanges();
+    expect(fixture.componentInstance.connectionDraft()).toBeNull();
+    expect(fixture.componentInstance.relationshipEditor()).toBe(false);
+
+    startConnection();
+    expect(fixture.componentInstance.connectionDraft()).not.toBeNull();
+    const canvas = fixture.nativeElement.querySelector('.canvas') as HTMLElement;
+    canvas.dispatchEvent(
+      new MouseEvent('pointerup', { bubbles: true, clientX: 800, clientY: 500 })
+    );
+    fixture.detectChanges();
+    expect(fixture.componentInstance.connectionDraft()).toBeNull();
+    expect(fixture.componentInstance.relationshipEditor()).toBe(false);
+
+    startConnection();
+    expect(fixture.componentInstance.connectionDraft()).not.toBeNull();
+    window.dispatchEvent(new MouseEvent('pointerup', { clientX: 800, clientY: 500 }));
+    fixture.detectChanges();
+    expect(fixture.componentInstance.connectionDraft()).toBeNull();
+    expect(store.document().relationships).toHaveLength(0);
+    fixture.destroy();
+  });
+
+  it('continues moving an entity when dragging its body', () => {
+    const store = TestBed.inject(ErdStoreService);
+    store.addEntity('Customer');
+    const source = store.document().entities[0];
+    store.placeEntity(source.id, 40, 60);
+    const fixture = TestBed.createComponent(ErdComponent);
+    fixture.detectChanges();
+    const node = fixture.nativeElement.querySelector(
+      `[data-entity-id="${source.id}"]`
+    ) as HTMLElement;
+    vi.spyOn(node, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(40, 60, 220, 62)
+    );
+    const canvas = fixture.nativeElement.querySelector('.canvas') as HTMLElement;
+
+    node.dispatchEvent(
+      new MouseEvent('mousedown', { bubbles: true, clientX: 100, clientY: 90 })
+    );
+    canvas.dispatchEvent(
+      new MouseEvent('mousemove', { bubbles: true, clientX: 150, clientY: 140 })
+    );
+
+    expect(store.document().entities[0].position).toEqual({ x: 90, y: 110 });
+    expect(fixture.componentInstance.connectionDraft()).toBeNull();
+    fixture.destroy();
+  });
+
   it('does not open relationship editor when dropped on blank canvas', () => {
     const store = TestBed.inject(ErdStoreService);
     store.addEntity('Customer');

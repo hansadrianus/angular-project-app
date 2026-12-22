@@ -228,7 +228,8 @@ export class ErdStoreService {
     sourceFieldId: string,
     targetEntityId: string,
     targetFieldId: string,
-    cardinality: ErdCardinality
+    cardinality: ErdCardinality,
+    sourceSide?: ErdRelationshipSide
   ): void {
     this.document.update((doc) => ({
       ...doc,
@@ -240,7 +241,8 @@ export class ErdStoreService {
           sourceFieldId,
           targetEntityId,
           targetFieldId,
-          cardinality
+          cardinality,
+          ...(sourceSide === undefined ? {} : { sourceSide })
         }
       ]
     }));

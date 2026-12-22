@@ -28,7 +28,7 @@
       (mouseup)="onCanvasMouseUp()"
       (pointermove)="updateConnectionPreview($event)"
     >
-      <div class="canvas-hint">Right-click to create entities or manage the diagram. Drag nodes to arrange them.</div>
+      <div class="canvas-hint">Right-click to create entities or manage the diagram. Drag nodes to arrange them, drag an entity edge to create a relationship, or click a relationship to show its endpoints.</div>
       <svg
         class="relationships"
         aria-label="Entity relationships"
@@ -60,6 +60,7 @@
             cursor="pointer"
             aria-hidden="true"
             (pointerdown)="startRelationshipEndpointDrag(relationship.id, $event)"
+            (click)="selectRelationship(relationship.id)"
           />
         }
         @if (connectionDraft()) {
@@ -85,10 +86,11 @@
             class="canvas-node"
             role="group"
             tabindex="0"
-            [attr.aria-label]="'Entity: ' + entity.name + '. Double-click to edit.'"
+            [attr.aria-label]="'Entity: ' + entity.name + '. Drag an edge to create a relationship. Double-click to edit.'"
             [attr.data-entity-id]="entity.id"
             [style.left.px]="entity.position.x"
             [style.top.px]="entity.position.y"
+            (pointerdown)="startConnectionFromNode(entity, $event)"
             (mousedown)="onNodeMouseDown($event, entity)"
             (keydown)="onNodeKeydown($event, entity)"
             (dblclick)="$event.stopPropagation(); editEntity(entity.id)"
