@@ -556,7 +556,7 @@ export class ErdComponent {
     const entities = this.store.document().entities;
     const source = entities.find((entity) => entity.id === relationship.sourceEntityId);
     const target = entities.find((entity) => entity.id === relationship.targetEntityId);
-    return `Relationship from ${source?.name ?? 'unknown entity'} to ${target?.name ?? 'unknown entity'}. Click or press Enter or Space to show draggable endpoints.`;
+    return `Relationship from ${source?.name ?? 'unknown entity'} to ${target?.name ?? 'unknown entity'}. Click or press Enter or Space to select. Drag near either end to adjust its side.`;
   }
 
   onRelationshipKeydown(event: KeyboardEvent, relationshipId: string): void {
@@ -749,9 +749,39 @@ export class ErdComponent {
     const sourceSide = this.endpointSideFor(relationship, 'source');
     const targetSide = this.endpointSideFor(relationship, 'target');
     const controlOffset = 48;
+    const laneOffset = this.relationshipLaneOffset(relationship);
+    const laneDirection =
+      relationship.sourceEntityId.localeCompare(relationship.targetEntityId) <= 0
+        ? 1
+        : -1;
+    const directionX = (targetPoint.x - sourcePoint.x) * laneDirection;
+    const directionY = (targetPoint.y - sourcePoint.y) * laneDirection;
+    const directionLength = Math.hypot(directionX, directionY);
+    const laneX =
+      directionLength === 0 ? 0 : (-directionY / directionLength) * laneOffset;
+    const laneY =
+      directionLength === 0 ? 0 : (directionX / directionLength) * laneOffset;
     const sourceControl = this.offsetEndpoint(sourcePoint, sourceSide, controlOffset);
+    sourceControl.x += laneX;
+    sourceControl.y += laneY;
     const targetControl = this.offsetEndpoint(targetPoint, targetSide, controlOffset);
+    targetControl.x += laneX;
+    targetControl.y += laneY;
     return `M ${sourcePoint.x} ${sourcePoint.y} C ${sourceControl.x} ${sourceControl.y}, ${targetControl.x} ${targetControl.y}, ${targetPoint.x} ${targetPoint.y}`;
+  }
+
+  private relationshipLaneOffset(relationship: ErdRelationship): number {
+    const siblings = this.store.document().relationships.filter(
+      (candidate) =>
+        (candidate.sourceEntityId === relationship.sourceEntityId &&
+          candidate.targetEntityId === relationship.targetEntityId) ||
+        (candidate.sourceEntityId === relationship.targetEntityId &&
+          candidate.targetEntityId === relationship.sourceEntityId)
+    );
+    if (siblings.length < 2) return 0;
+
+    const lane = siblings.findIndex((candidate) => candidate.id === relationship.id);
+    return (lane - (siblings.length - 1) / 2) * 32;
   }
 
   private endpointSideFor(

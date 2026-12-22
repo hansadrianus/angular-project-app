@@ -1453,6 +1453,70 @@ describe('ErdComponent', () => {
     fixture.destroy();
   });
 
+  it('fans overlapping relationships between the same entities into separate lines', () => {
+    const store = TestBed.inject(ErdStoreService);
+    store.addEntity('Customer');
+    const source = store.document().entities[0];
+    store.placeEntity(source.id, 40, 60);
+    store.addEntity('Order');
+    const target = store.document().entities[1];
+    store.placeEntity(target.id, 320, 60);
+    store.addRelationship(
+      source.id,
+      source.fields[0].id,
+      target.id,
+      target.fields[0].id,
+      'one-to-many'
+    );
+    store.addRelationship(
+      source.id,
+      source.fields[0].id,
+      target.id,
+      target.fields[0].id,
+      'one-to-one'
+    );
+
+    const fixture = TestBed.createComponent(ErdComponent);
+    fixture.detectChanges();
+    const lines = fixture.nativeElement.querySelectorAll(
+      '.relationship-connector'
+    ) as NodeListOf<SVGPathElement>;
+
+    expect(lines).toHaveLength(2);
+    expect(lines[0].getAttribute('d')).not.toBe(lines[1].getAttribute('d'));
+    fixture.destroy();
+  });
+
+  it('keeps selected relationships as lines without visible pointer handles', () => {
+    const store = TestBed.inject(ErdStoreService);
+    store.addEntity('Customer');
+    const source = store.document().entities[0];
+    store.placeEntity(source.id, 40, 60);
+    store.addEntity('Order');
+    const target = store.document().entities[1];
+    store.placeEntity(target.id, 320, 60);
+    store.addRelationship(
+      source.id,
+      source.fields[0].id,
+      target.id,
+      target.fields[0].id,
+      'one-to-many'
+    );
+    const relationship = store.document().relationships[0];
+
+    const fixture = TestBed.createComponent(ErdComponent);
+    fixture.detectChanges();
+    fixture.componentInstance.selectRelationship(relationship.id);
+    fixture.detectChanges();
+    const handle = fixture.nativeElement.querySelector(
+      '.relationship-endpoint-handle'
+    ) as HTMLButtonElement;
+
+    expect(getComputedStyle(handle).opacity).toBe('0');
+    expect(getComputedStyle(handle).pointerEvents).toBe('none');
+    fixture.destroy();
+  });
+
   it('positions imported unplaced entities before rendering connectors', async () => {
     const store = TestBed.inject(ErdStoreService);
     const fixture = TestBed.createComponent(ErdComponent);
