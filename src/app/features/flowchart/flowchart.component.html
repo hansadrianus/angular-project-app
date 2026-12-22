@@ -1,0 +1,332 @@
+<div class="flowchart-shell" (click)="closeMenu()">
+  <header class="flowchart-header">
+    <div class="flowchart-brand">
+      <a routerLink="/" class="brand-link">ProjectFlow</a>
+      <span>/ Flowchart Designer</span>
+    </div>
+    <div class="flowchart-actions" aria-label="Flowchart file actions">
+      <button type="button" data-trigger-import (click)="triggerImport()">Import JSON</button>
+      <button type="button" data-export-json (click)="exportJson()">Export JSON</button>
+      <button type="button" data-export-png [disabled]="exportingPng()" (click)="exportPng()">
+        {{ exportingPng() ? 'Exporting PNG...' : 'Export PNG' }}
+      </button>
+    </div>
+    <p class="operation-status" role="status" aria-live="polite">{{ operationStatus() }}</p>
+    <input
+      #importInput
+      data-flowchart-import
+      type="file"
+      accept=".json,application/json"
+      hidden
+      (change)="onImport($event)"
+    />
+  </header>
+
+  <main class="flowchart-workspace">
+    <aside class="shape-palette" aria-label="Flowchart symbol palette">
+      <h2>Shapes</h2>
+      <h3>Flowchart</h3>
+      @for (shape of shapes; track shape.type) {
+        <button
+          type="button"
+          class="palette-shape"
+          [attr.data-shape-type]="shape.type"
+          [attr.aria-label]="'Add ' + shape.label + ' shape'"
+          draggable="true"
+          (click)="addPaletteNode(shape.type)"
+          (dragstart)="onPaletteDragStart(shape.type, $event)"
+        >
+          <svg class="palette-preview" viewBox="0 0 150 80" aria-hidden="true">
+            <path class="palette-outline" [attr.d]="shapeOutline(shape.type)" />
+            @if (shapeDetail(shape.type)) {
+              <path class="palette-detail" [attr.d]="shapeDetail(shape.type)" />
+            }
+          </svg>
+          <span>{{ shape.label }}</span>
+        </button>
+      }
+
+      <h3>Swimlanes</h3>
+      @for (shape of swimlaneShapes; track shape.orientation) {
+        <button
+          type="button"
+          class="palette-shape"
+          [attr.data-add-swimlane]="shape.orientation"
+          [attr.aria-label]="'Add ' + shape.label"
+          draggable="true"
+          (click)="addPaletteSwimlane(shape.orientation)"
+          (dragstart)="onSwimlanePaletteDragStart(shape.orientation, $event)"
+        >
+          <svg class="palette-swimlane-preview" viewBox="0 0 42 26" aria-hidden="true">
+            @if (shape.orientation === 'horizontal') {
+              <path d="M1 1H41V25H1ZM1 9H41M1 17H41M10 1V25" />
+            } @else {
+              <path d="M1 1H41V25H1ZM14 1V25M27 1V25M1 8H41" />
+            }
+          </svg>
+          <span>{{ shape.label }}</span>
+        </button>
+      }
+    </aside>
+
+    <section
+      class="flow-canvas"
+      aria-label="Flowchart canvas"
+      tabindex="0"
+      (contextmenu)="onCanvasContextMenu($event)"
+      (keydown)="onCanvasKeydown($event)"
+      (dragover)="onCanvasDragOver($event)"
+      (drop)="onCanvasDrop($event)"
+      (mousemove)="onCanvasMouseMove($event)"
+      (mouseup)="onCanvasMouseUp()"
+      (pointermove)="onCanvasPointerMove($event)"
+    >
+      <div
+        #canvasSurface
+        class="flow-canvas-surface"
+        [style.width.px]="canvasWidth()"
+        [style.height.px]="canvasHeight()"
+      >
+        <div class="canvas-hint">
+          Drag symbols onto the canvas or right-click to add them. Drag swimlane headers to move
+          their contents.
+        </div>
+
+        @for (swimlane of store.document().swimlanes; track swimlane.id) {
+          <div
+            class="flowchart-swimlane"
+            [attr.data-swimlane-id]="swimlane.id"
+            [attr.data-swimlane-orientation]="swimlane.orientation"
+            [style.left.px]="swimlane.x"
+            [style.top.px]="swimlane.y"
+            [style.width.px]="swimlane.width"
+            [style.height.px]="swimlane.height"
+            (contextmenu)="onSwimlaneContextMenu($event, swimlane.id)"
+          >
+            @for (lane of swimlane.lanes; track lane.id; let laneIndex = $index) {
+              <div
+                class="flowchart-lane"
+                [class.flowchart-lane--vertical]="swimlane.orientation === 'vertical'"
+                [attr.data-lane-id]="lane.id"
+                [style.left.px]="swimlane.orientation === 'vertical' ? laneIndex * 200 : 0"
+                [style.top.px]="swimlane.orientation === 'horizontal' ? laneIndex * 120 : 0"
+                [style.width.px]="swimlane.orientation === 'vertical' ? 200 : swimlane.width"
+                [style.height.px]="swimlane.orientation === 'horizontal' ? 120 : swimlane.height"
+                (contextmenu)="onLaneContextMenu($event, lane.id)"
+              >
+                @if (editingLaneId() === lane.id) {
+                  <div class="lane-label-editor" (click)="$event.stopPropagation()">
+                    <label>
+                      Lane label
+                      <input
+                        aria-label="Swimlane label"
+                        [value]="laneLabelDraft()"
+                        (input)="laneLabelDraft.set($any($event.target).value)"
+                        (keydown.enter)="saveLaneLabel(lane.id)"
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      data-action="save-lane-label"
+                      (click)="saveLaneLabel(lane.id)"
+                    >
+                      Save
+                    </button>
+                  </div>
+                } @else {
+                  <button
+                    type="button"
+                    class="lane-label"
+                    [attr.aria-label]="lane.label + ' swimlane; right-click to edit'"
+                    (contextmenu)="onLaneContextMenu($event, lane.id)"
+                  >
+                    {{ lane.label }}
+                  </button>
+                }
+              </div>
+            }
+            <button
+              type="button"
+              class="swimlane-header"
+              data-swimlane-drag-handle
+              [attr.aria-label]="
+                'Move ' + swimlane.orientation + ' swimlane. Right-click for options.'
+              "
+              tabindex="0"
+              (mousedown)="onSwimlaneMouseDown($event, swimlane)"
+              (keydown)="onSwimlaneKeydown($event, swimlane.id)"
+              (contextmenu)="onSwimlaneContextMenu($event, swimlane.id)"
+            >
+              {{ swimlane.orientation }} swimlane
+            </button>
+          </div>
+        }
+
+        <svg
+          class="flowchart-connectors"
+          aria-label="Flowchart connectors"
+          [attr.width]="canvasWidth()"
+          [attr.height]="canvasHeight()"
+        >
+          <defs>
+            <marker
+              id="flowchart-arrow"
+              markerWidth="10"
+              markerHeight="10"
+              refX="8"
+              refY="5"
+              orient="auto"
+            >
+              <path d="M0,0 L10,5 L0,10 z" class="connector-arrow" />
+            </marker>
+          </defs>
+          @for (connector of store.document().connectors; track connector.id) {
+            <path
+              class="flowchart-connector"
+              [class.selected]="selectedConnectorId() === connector.id"
+              [attr.data-flowchart-connector-id]="connector.id"
+              [attr.d]="connectorPath(connector)"
+              marker-end="url(#flowchart-arrow)"
+              role="button"
+              tabindex="0"
+              [attr.aria-label]="
+                'Connector from ' + connector.sourceId + ' to ' + connector.targetId
+              "
+              (click)="selectedConnectorId.set(connector.id)"
+              (contextmenu)="onConnectorContextMenu($event, connector.id)"
+            />
+          }
+          @if (connectionDraft()) {
+            <path class="connection-preview" [attr.d]="connectionPreviewPath()" />
+          }
+        </svg>
+
+        @for (node of store.document().nodes; track node.id) {
+          <article
+            class="flow-node"
+            [class]="'flow-node flow-node--' + node.type"
+            [attr.data-flowchart-node-id]="node.id"
+            [attr.data-node-type]="node.type"
+            [attr.aria-label]="
+              node.type + ': ' + node.label + '. Press Enter to edit; drag an edge to connect.'
+            "
+            [style.left.px]="node.x"
+            [style.top.px]="node.y"
+            tabindex="0"
+            (pointerdown)="startConnectionFromNode(node, $event)"
+            (mousedown)="onNodeMouseDown($event, node)"
+            (keydown)="onNodeKeydown($event, node)"
+            (dblclick)="beginNodeLabelEdit(node)"
+            (contextmenu)="onNodeContextMenu($event, node.id)"
+          >
+            <svg class="flow-node__geometry" viewBox="0 0 150 80" aria-hidden="true">
+              <path data-shape-outline [attr.d]="shapeOutline(node.type)" />
+              @if (shapeDetail(node.type)) {
+                <path class="flow-node__detail" [attr.d]="shapeDetail(node.type)" />
+              }
+            </svg>
+            <span class="flow-node__label">{{ node.label }}</span>
+            @if (editingNodeId() === node.id) {
+              <div class="node-label-editor" (click)="$event.stopPropagation()">
+                <label>
+                  Label
+                  <input
+                    aria-label="Flowchart node label"
+                    [value]="labelDraft()"
+                    (input)="labelDraft.set($any($event.target).value)"
+                    (keydown.enter)="saveNodeLabel(node.id)"
+                  />
+                </label>
+                <button type="button" data-action="save-label" (click)="saveNodeLabel(node.id)">
+                  Save
+                </button>
+              </div>
+            }
+          </article>
+        }
+      </div>
+    </section>
+  </main>
+
+  @if (menu(); as context) {
+    <div
+      class="flow-context-menu"
+      role="menu"
+      [style.left.px]="context.x"
+      [style.top.px]="context.y"
+      (click)="$event.stopPropagation()"
+    >
+      @if (context.kind === 'canvas') {
+        <h3>Flowchart</h3>
+        @for (shape of shapes; track shape.type) {
+          <button
+            type="button"
+            role="menuitem"
+            [attr.data-menu-shape]="shape.type"
+            (click)="createNodeAtMenuPosition(shape.type)"
+          >
+            Add {{ shape.label }}
+          </button>
+        }
+        <h3>Swimlanes</h3>
+        @for (shape of swimlaneShapes; track shape.orientation) {
+          <button
+            type="button"
+            role="menuitem"
+            [attr.data-menu-swimlane]="shape.orientation"
+            (click)="createSwimlaneAtMenuPosition(shape.orientation)"
+          >
+            Add {{ shape.label }}
+          </button>
+        }
+      } @else if (context.kind === 'node') {
+        <button type="button" role="menuitem" data-menu-action="edit" (click)="editMenuNode()">
+          Edit label
+        </button>
+        <button
+          type="button"
+          role="menuitem"
+          data-menu-action="delete-node"
+          (click)="deleteMenuNode()"
+        >
+          Delete shape
+        </button>
+      } @else if (context.kind === 'connector') {
+        <button
+          type="button"
+          role="menuitem"
+          data-menu-action="delete-connector"
+          (click)="deleteMenuConnector()"
+        >
+          Delete connector
+        </button>
+      } @else if (context.kind === 'swimlane') {
+        <button
+          type="button"
+          role="menuitem"
+          data-menu-action="delete-swimlane"
+          (click)="deleteMenuSwimlane()"
+        >
+          Delete swimlane
+        </button>
+      } @else {
+        <button
+          type="button"
+          role="menuitem"
+          data-menu-action="rename-lane"
+          (click)="editMenuLane()"
+        >
+          Rename lane
+        </button>
+        <button
+          type="button"
+          role="menuitem"
+          data-menu-action="add-lane"
+          (click)="addLaneFromMenu()"
+        >
+          Add lane
+        </button>
+      }
+    </div>
+  }
+</div>

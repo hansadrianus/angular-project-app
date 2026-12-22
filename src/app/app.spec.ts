@@ -12,13 +12,7 @@ import { GanttPageComponent } from './features/gantt/gantt-page.component';
 const onePixelPng =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0uUAAAAASUVORK5CYII=';
 
-const createTask = (
-  uid: number,
-  name: string,
-  level: number,
-  dur: number,
-  prog = 0
-): Task => ({
+const createTask = (uid: number, name: string, level: number, dur: number, prog = 0): Task => ({
   uid,
   name,
   dur,
@@ -30,7 +24,7 @@ const createTask = (
   actualEnd: null,
   collapsed: false,
   start: null,
-  finish: null
+  finish: null,
 });
 
 const setProject = (store: ProjectStoreService, tasks: Task[]): void => {
@@ -41,7 +35,7 @@ const setProject = (store: ProjectStoreService, tasks: Task[]): void => {
     weekendDays: [0, 6],
     workingDays: [],
     customNonWork: [],
-    tasks
+    tasks,
   }));
 };
 
@@ -53,7 +47,7 @@ describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [ProjectStoreService, provideRouter(routes)]
+      providers: [ProjectStoreService, provideRouter(routes)],
     }).compileComponents();
     await TestBed.inject(Router).navigateByUrl('/gantt');
   });
@@ -71,13 +65,31 @@ describe('App', () => {
     expect(compiled.textContent).toContain('ProjectFlow');
   });
 
+  it('links from the landing page to the flowchart designer route', async () => {
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/');
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const link = (fixture.nativeElement as HTMLElement).querySelector(
+      'a[href="/flowchart"]',
+    ) as HTMLAnchorElement | null;
+    expect(link?.textContent).toContain('Flowchart Designer');
+    await router.navigateByUrl('/flowchart');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect((fixture.nativeElement as HTMLElement).querySelector('app-flowchart')).toBeTruthy();
+    fixture.destroy();
+  });
+
   it('downloads a PNG captured from the full Gantt wrapper with a project-based filename', async () => {
     const fixture = TestBed.createComponent(App);
     const captureService = TestBed.inject(CaptureService);
     const capture = vi.spyOn(captureService, 'captureElement').mockResolvedValue(onePixelPng);
     let downloadFilename = '';
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
-      this: HTMLAnchorElement
+      this: HTMLAnchorElement,
     ) {
       downloadFilename = this.download;
     });
@@ -86,7 +98,7 @@ describe('App', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const ganttWrapper = compiled.querySelector('app-gantt .gantt-wrap') as HTMLElement;
     const exportButton = compiled.querySelector(
-      'button[aria-label="Export Gantt PNG"]'
+      'button[aria-label="Export Gantt PNG"]',
     ) as HTMLButtonElement | null;
     expect(exportButton).toBeTruthy();
     if (!exportButton) {
@@ -114,7 +126,7 @@ describe('App', () => {
 
     const compiled = fixture.nativeElement as HTMLElement;
     const exportButton = compiled.querySelector(
-      'button[aria-label="Export Gantt PNG"]'
+      'button[aria-label="Export Gantt PNG"]',
     ) as HTMLButtonElement | null;
     expect(exportButton).toBeTruthy();
     if (!exportButton) {
@@ -138,7 +150,7 @@ describe('App', () => {
     vi.spyOn(TestBed.inject(CaptureService), 'captureElement').mockResolvedValue(onePixelPng);
     let downloadFilename = '';
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
-      this: HTMLAnchorElement
+      this: HTMLAnchorElement,
     ) {
       downloadFilename = this.download;
     });
@@ -146,7 +158,7 @@ describe('App', () => {
 
     const compiled = fixture.nativeElement as HTMLElement;
     const exportButton = compiled.querySelector(
-      'button[aria-label="Export Gantt PNG"]'
+      'button[aria-label="Export Gantt PNG"]',
     ) as HTMLButtonElement | null;
     expect(exportButton).toBeTruthy();
     if (!exportButton) {
@@ -168,13 +180,13 @@ describe('App', () => {
     vi.spyOn(TestBed.inject(CaptureService), 'captureElement').mockReturnValue(
       new Promise((resolve) => {
         resolveCapture = resolve;
-      })
+      }),
     );
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
     const exportButton = compiled.querySelector(
-      'button[aria-label="Export Gantt PNG"]'
+      'button[aria-label="Export Gantt PNG"]',
     ) as HTMLButtonElement | null;
     expect(exportButton).toBeTruthy();
     if (!exportButton) {
@@ -199,7 +211,7 @@ describe('App', () => {
     vi.spyOn(TestBed.inject(ExcelService), 'exportProject').mockReturnValue(
       new Promise<void>((resolve) => {
         finishExcelExport = resolve;
-      })
+      }),
     );
     const capture = vi.spyOn(TestBed.inject(CaptureService), 'captureElement');
     fixture.detectChanges();
@@ -207,10 +219,10 @@ describe('App', () => {
     const app = fixture.componentInstance as unknown as GanttPageComponent;
     const compiled = fixture.nativeElement as HTMLElement;
     const imageButton = compiled.querySelector(
-      'button[aria-label="Export Gantt PNG"]'
+      'button[aria-label="Export Gantt PNG"]',
     ) as HTMLButtonElement;
     const excelButton = Array.from(compiled.querySelectorAll('button')).find((button) =>
-      button.textContent?.includes('Export to Excel')
+      button.textContent?.includes('Export to Excel'),
     ) as HTMLButtonElement;
 
     void app.onExport();
@@ -231,7 +243,7 @@ describe('App', () => {
     vi.spyOn(TestBed.inject(CaptureService), 'captureElement').mockReturnValue(
       new Promise<string>((resolve) => {
         finishImageCapture = resolve;
-      })
+      }),
     );
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
     fixture.detectChanges();
@@ -239,10 +251,10 @@ describe('App', () => {
     const app = fixture.componentInstance as unknown as GanttPageComponent;
     const compiled = fixture.nativeElement as HTMLElement;
     const imageButton = compiled.querySelector(
-      'button[aria-label="Export Gantt PNG"]'
+      'button[aria-label="Export Gantt PNG"]',
     ) as HTMLButtonElement;
     const excelButton = Array.from(compiled.querySelectorAll('button')).find((button) =>
-      button.textContent?.includes('Export to Excel')
+      button.textContent?.includes('Export to Excel'),
     ) as HTMLButtonElement;
 
     void app.onExportGanttImage();
@@ -279,10 +291,10 @@ describe('App', () => {
     await fixture.whenStable();
 
     const undoButton = fixture.nativeElement.querySelector(
-      'button[aria-label="Undo"]'
+      'button[aria-label="Undo"]',
     ) as HTMLButtonElement;
     const redoButton = fixture.nativeElement.querySelector(
-      'button[aria-label="Redo"]'
+      'button[aria-label="Redo"]',
     ) as HTMLButtonElement;
     expect(undoButton.disabled).toBe(true);
     expect(redoButton.disabled).toBe(true);
@@ -301,10 +313,10 @@ describe('App', () => {
     fixture.detectChanges();
 
     const buttons = Array.from(
-      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('header button')
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('header button'),
     );
     const labels = buttons.map((button) =>
-      (button.getAttribute('aria-label') ?? button.textContent ?? '').trim().replace(/\s+/g, ' ')
+      (button.getAttribute('aria-label') ?? button.textContent ?? '').trim().replace(/\s+/g, ' '),
     );
 
     expect(labels.slice(0, 7)).toEqual([
@@ -314,7 +326,7 @@ describe('App', () => {
       '⇥ Indent',
       '⇤ Outdent',
       'Undo',
-      'Redo'
+      'Redo',
     ]);
     expect(buttons.every((button) => button.tabIndex >= 0)).toBe(true);
     fixture.destroy();
@@ -328,7 +340,7 @@ describe('App', () => {
 
     const compiled = fixture.nativeElement as HTMLElement;
     const collapseButton = compiled.querySelector(
-      'button[aria-label="Collapse Summary"]'
+      'button[aria-label="Collapse Summary"]',
     ) as HTMLButtonElement;
     expect(collapseButton).toBeTruthy();
     if (!collapseButton) return;
@@ -341,7 +353,7 @@ describe('App', () => {
     fixture.detectChanges();
 
     const expandButton = compiled.querySelector(
-      'button[aria-label="Expand Summary"]'
+      'button[aria-label="Expand Summary"]',
     ) as HTMLButtonElement;
     expect(expandButton.getAttribute('aria-expanded')).toBe('false');
     expect(compiled.querySelector('[aria-label="Task: Child"]')).toBeNull();
@@ -355,7 +367,7 @@ describe('App', () => {
     fixture.detectChanges();
 
     const status = (fixture.nativeElement as HTMLElement).querySelector(
-      '[aria-label="Status: Done"]'
+      '[aria-label="Status: Done"]',
     );
     expect(status?.textContent?.trim()).toBe('Done');
     fixture.destroy();
@@ -368,7 +380,7 @@ describe('App', () => {
     fixture.detectChanges();
 
     const row = (fixture.nativeElement as HTMLElement).querySelector(
-      '[role="row"][aria-label="Task: Keyboard task"]'
+      '[role="row"][aria-label="Task: Keyboard task"]',
     ) as HTMLElement;
     expect(row).toBeTruthy();
     if (!row) return;
@@ -393,48 +405,48 @@ describe('App', () => {
       createTask(3, 'Child A2', 1, 1),
       createTask(4, 'Summary B', 0, 0),
       createTask(5, 'Child B', 1, 1),
-      createTask(6, 'Standalone', 0, 1)
+      createTask(6, 'Standalone', 0, 1),
     ]);
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
     const childRow = compiled.querySelector(
-      '[role="row"][aria-label="Task: Child A1"]'
+      '[role="row"][aria-label="Task: Child A1"]',
     ) as HTMLElement;
     expect(childRow?.getAttribute('aria-keyshortcuts')).toBe('Alt+ArrowUp Alt+ArrowDown');
     expect(childRow?.getAttribute('title')).toContain('Alt+ArrowUp/Down');
     const summaryToggle = compiled.querySelector(
-      'button[aria-label="Collapse Summary A"]'
+      'button[aria-label="Collapse Summary A"]',
     ) as HTMLButtonElement;
     summaryToggle.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true })
+      new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true }),
     );
     expect(store.state().tasks.map((task) => task.uid)).toEqual([1, 2, 3, 4, 5, 6]);
 
     childRow.focus();
     childRow.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true })
+      new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true }),
     );
     fixture.detectChanges();
     expect(store.state().tasks.map((task) => task.uid)).toEqual([1, 3, 2, 4, 5, 6]);
 
     const summaryRow = compiled.querySelector(
-      '[role="row"][aria-label="Task: Summary A"]'
+      '[role="row"][aria-label="Task: Summary A"]',
     ) as HTMLElement;
     summaryRow.focus();
     summaryRow.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true })
+      new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true }),
     );
     fixture.detectChanges();
     expect(store.state().tasks.map((task) => task.uid)).toEqual([4, 5, 1, 3, 2, 6]);
     expect(store.state().tasks.map((task) => task.level)).toEqual([0, 1, 0, 1, 1, 0]);
 
     const movedSummaryRow = compiled.querySelector(
-      '[role="row"][aria-label="Task: Summary A"]'
+      '[role="row"][aria-label="Task: Summary A"]',
     ) as HTMLElement;
     movedSummaryRow.focus();
     movedSummaryRow.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'ArrowUp', altKey: true, bubbles: true })
+      new KeyboardEvent('keydown', { key: 'ArrowUp', altKey: true, bubbles: true }),
     );
     fixture.detectChanges();
     expect(store.state().tasks.map((task) => task.uid)).toEqual([1, 3, 2, 4, 5, 6]);
@@ -447,16 +459,16 @@ describe('App', () => {
     setProject(store, [
       createTask(1, 'Summary', 0, 0),
       createTask(2, 'Child', 1, 1),
-      createTask(3, 'Destination', 0, 1)
+      createTask(3, 'Destination', 0, 1),
     ]);
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
     const summaryRow = compiled.querySelector(
-      '[role="row"][aria-label="Task: Summary"]'
+      '[role="row"][aria-label="Task: Summary"]',
     ) as HTMLElement;
     const destinationRow = compiled.querySelector(
-      '[role="row"][aria-label="Task: Destination"]'
+      '[role="row"][aria-label="Task: Destination"]',
     ) as HTMLElement;
     expect(summaryRow).toBeTruthy();
     expect(destinationRow).toBeTruthy();
@@ -470,7 +482,7 @@ describe('App', () => {
       left: 0,
       width: 100,
       height: 28,
-      toJSON: () => ({})
+      toJSON: () => ({}),
     });
 
     summaryRow.dispatchEvent(new Event('dragstart', { bubbles: true }));
@@ -493,22 +505,20 @@ describe('App', () => {
     const originalFinish = d2s(store.scheduledTasks()[0].finish!);
     expect(originalFinish).toBe('2026-10-07');
 
-    const holidayDate = compiled.querySelector(
-      '[aria-label^="2026-10-06"]'
-    ) as HTMLElement;
+    const holidayDate = compiled.querySelector('[aria-label^="2026-10-06"]') as HTMLElement;
     expect(holidayDate).toBeTruthy();
     if (!holidayDate) return;
     holidayDate.click();
     fixture.detectChanges();
 
     const holidayName = compiled.querySelector(
-      'input[placeholder="Holiday name (optional)"]'
+      'input[placeholder="Holiday name (optional)"]',
     ) as HTMLInputElement;
     holidayName.value = 'Delivery blackout';
     holidayName.dispatchEvent(new Event('input', { bubbles: true }));
-    compiled.querySelector('button[aria-label="Add Holiday"]')?.dispatchEvent(
-      new Event('click', { bubbles: true })
-    );
+    compiled
+      .querySelector('button[aria-label="Add Holiday"]')
+      ?.dispatchEvent(new Event('click', { bubbles: true }));
     fixture.detectChanges();
 
     const holidayFinish = d2s(store.scheduledTasks()[0].finish!);
@@ -533,7 +543,9 @@ describe('App', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('[aria-label^="2026-10-05"]')).toBeTruthy();
     expect(
-      compiled.querySelector('[aria-label="Task bar: Accessible task, starts 2026-10-05, finishes 2026-10-06"]')
+      compiled.querySelector(
+        '[aria-label="Task bar: Accessible task, starts 2026-10-05, finishes 2026-10-06"]',
+      ),
     ).toBeTruthy();
     fixture.destroy();
   });
@@ -546,10 +558,10 @@ describe('App', () => {
 
     const compiled = fixture.nativeElement as HTMLElement;
     const bar = compiled.querySelector(
-      '[aria-label^="Task bar: Keyboard schedule"]'
+      '[aria-label^="Task bar: Keyboard schedule"]',
     ) as HTMLElement;
     expect(bar?.getAttribute('aria-keyshortcuts')).toBe(
-      'ArrowLeft ArrowRight Shift+ArrowLeft Shift+ArrowRight'
+      'ArrowLeft ArrowRight Shift+ArrowLeft Shift+ArrowRight',
     );
     expect(bar?.getAttribute('title')).toContain('Shift+ArrowLeft/Right');
     bar.focus();
@@ -557,7 +569,7 @@ describe('App', () => {
     const moveEvent = new KeyboardEvent('keydown', {
       key: 'ArrowRight',
       bubbles: true,
-      cancelable: true
+      cancelable: true,
     });
     bar.dispatchEvent(moveEvent);
     fixture.detectChanges();
@@ -570,8 +582,8 @@ describe('App', () => {
         key: 'ArrowRight',
         shiftKey: true,
         bubbles: true,
-        cancelable: true
-      })
+        cancelable: true,
+      }),
     );
     fixture.detectChanges();
     expect(store.scheduledTasks()[0].dur).toBe(4);
@@ -581,8 +593,8 @@ describe('App', () => {
         key: 'ArrowLeft',
         shiftKey: true,
         bubbles: true,
-        cancelable: true
-      })
+        cancelable: true,
+      }),
     );
     fixture.detectChanges();
     expect(store.scheduledTasks()[0].dur).toBe(3);
@@ -593,8 +605,8 @@ describe('App', () => {
       new KeyboardEvent('keydown', {
         key: 'ArrowRight',
         bubbles: true,
-        cancelable: true
-      })
+        cancelable: true,
+      }),
     );
     fixture.detectChanges();
     expect(d2s(store.scheduledTasks()[0].start!)).toBe('2026-10-06');
@@ -602,8 +614,8 @@ describe('App', () => {
       new KeyboardEvent('keydown', {
         key: 'ArrowLeft',
         bubbles: true,
-        cancelable: true
-      })
+        cancelable: true,
+      }),
     );
     fixture.detectChanges();
     expect(d2s(store.scheduledTasks()[0].start!)).toBe('2026-10-05');
@@ -617,18 +629,14 @@ describe('App', () => {
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    const dateHeader = compiled.querySelector(
-      '[aria-label^="2026-10-05"]'
-    ) as HTMLElement;
+    const dateHeader = compiled.querySelector('[aria-label^="2026-10-05"]') as HTMLElement;
     dateHeader.focus();
-    dateHeader.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })
-    );
+    dateHeader.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     fixture.detectChanges();
     await fixture.whenStable();
 
     const holidayName = compiled.querySelector(
-      'input[aria-label="Holiday name (optional)"]'
+      'input[aria-label="Holiday name (optional)"]',
     ) as HTMLInputElement;
     expect(document.activeElement).toBe(holidayName);
     fixture.destroy();
@@ -641,18 +649,14 @@ describe('App', () => {
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    const dateHeader = compiled.querySelector(
-      '[aria-label^="2026-10-05"]'
-    ) as HTMLElement;
+    const dateHeader = compiled.querySelector('[aria-label^="2026-10-05"]') as HTMLElement;
     dateHeader.focus();
-    dateHeader.dispatchEvent(
-      new KeyboardEvent('keydown', { key: ' ', bubbles: true })
-    );
+    dateHeader.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
     fixture.detectChanges();
     await fixture.whenStable();
 
     const closeButton = compiled.querySelector(
-      'button[aria-label="Close calendar editor"]'
+      'button[aria-label="Close calendar editor"]',
     ) as HTMLButtonElement;
     closeButton.focus();
     closeButton.click();
@@ -688,21 +692,25 @@ describe('App', () => {
     const editable = document.createElement('div');
     editable.contentEditable = 'true';
     Object.defineProperty(editable, 'isContentEditable', { value: true });
-    for (const element of [document.createElement('input'), document.createElement('textarea'), editable]) {
+    for (const element of [
+      document.createElement('input'),
+      document.createElement('textarea'),
+      editable,
+    ]) {
       document.body.append(element);
       element.focus();
       for (const keyEvent of [
         { key: 'z', shiftKey: false },
         { key: 'z', shiftKey: true },
-        { key: 'y', shiftKey: false }
+        { key: 'y', shiftKey: false },
       ]) {
         element.dispatchEvent(
           new KeyboardEvent('keydown', {
             key: keyEvent.key,
             ctrlKey: true,
             shiftKey: keyEvent.shiftKey,
-            bubbles: true
-          })
+            bubbles: true,
+          }),
         );
       }
       element.remove();
