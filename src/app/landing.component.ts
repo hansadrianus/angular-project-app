@@ -31,6 +31,12 @@ import { RouterLink } from '@angular/router';
             <p>Map processes with draggable shapes and directed connectors.</p>
             <span class="destination-action">Open Flowchart Designer</span>
           </a>
+          <a routerLink="/system-design" class="destination-card">
+            <span class="destination-icon" aria-hidden="true">☁</span>
+            <h2>System Design</h2>
+            <p>Drag Azure or custom icons to sketch architectures and export JSON or images.</p>
+            <span class="destination-action">Open System Design</span>
+          </a>
         </div>
       </section>
     </main>

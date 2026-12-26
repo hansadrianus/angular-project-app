@@ -22,5 +22,12 @@ export const routes: Routes = [
         (module) => module.FlowchartComponent,
       ),
   },
+  {
+    path: 'system-design',
+    loadComponent: () =>
+      import('./features/system-design/system-design.component').then(
+        (module) => module.SystemDesignComponent,
+      ),
+  },
   { path: '**', redirectTo: '' },
 ];

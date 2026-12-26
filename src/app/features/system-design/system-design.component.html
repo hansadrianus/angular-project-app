@@ -1,0 +1,225 @@
+<div class="sd-shell">
+  <header class="sd-header">
+    <div class="sd-brand">
+      <a routerLink="/" class="brand-link">ProjectFlow</a>
+      <span>/ System Design</span>
+    </div>
+    <div class="sd-actions" role="group" aria-label="File actions">
+      <button type="button" (click)="triggerImport()">Import JSON</button>
+      <button type="button" (click)="exportJson()">Export JSON</button>
+      <button type="button" [disabled]="exporting()" (click)="exportImage()">
+        {{ exporting() ? 'Exporting...' : 'Save as image' }}
+      </button>
+      <button type="button" (click)="clearAll()">Clear</button>
+    </div>
+    <p class="sd-status" role="status" aria-live="polite">{{ status() }}</p>
+    <input
+      #importInput
+      type="file"
+      accept=".json,application/json"
+      hidden
+      aria-label="Import design JSON"
+      (change)="onImport($event)"
+    />
+    <input
+      #iconInput
+      type="file"
+      accept="image/*"
+      multiple
+      hidden
+      aria-label="Import icons"
+      (change)="onIconImport($event)"
+    />
+  </header>
+
+  <div class="sd-workspace">
+    <aside class="sd-palette" aria-label="Icon library">
+      <h2>Icons</h2>
+      <label class="sd-search">
+        <span>Search icons</span>
+        <input type="search" [value]="search()" (input)="onSearch($event)" placeholder="e.g. SQL" />
+      </label>
+      <button type="button" class="sd-import-icons" (click)="triggerIconImport()">Import icons…</button>
+      <p class="sd-help">Drag an icon onto the canvas, or press it to add.</p>
+      @for (group of groups(); track group.category) {
+        <h3>{{ group.category === 'Custom' ? 'Custom' : 'Azure · ' + group.category }}</h3>
+        <ul class="sd-icon-list">
+          @for (icon of group.icons; track icon.id) {
+            <li>
+              <button
+                type="button"
+                class="sd-icon"
+                draggable="true"
+                [attr.aria-label]="'Add ' + icon.name"
+                (click)="addFromPalette(icon)"
+                (dragstart)="onPaletteDragStart(icon, $event)"
+              >
+                <img [src]="icon.src" alt="" width="32" height="32" draggable="false" />
+                <span>{{ icon.name }}</span>
+              </button>
+              @if (icon.custom) {
+                <button
+                  type="button"
+                  class="sd-icon-remove"
+                  [attr.aria-label]="'Delete icon ' + icon.name"
+                  (click)="removeIcon(icon)"
+                >
+                  ×
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      } @empty {
+        <p class="sd-help">No icons match your search.</p>
+      }
+    </aside>
+
+    <main
+      class="sd-canvas"
+      aria-label="System design canvas"
+      (dragover)="onDragOver($event)"
+      (drop)="onDrop($event)"
+    >
+      @if (nodes().length === 0) {
+        <p class="sd-hint">Drag icons here to start designing. Right-click components to edit.</p>
+      }
+      @if (connectFrom()) {
+        <p class="sd-hint sd-hint--active">Select a target component to connect. Esc to cancel.</p>
+      }
+      <svg
+        #surface
+        class="sd-surface"
+        [class.connecting]="connectFrom()"
+        [attr.width]="canvasWidth()"
+        [attr.height]="canvasHeight()"
+        (pointerdown)="onCanvasPointerDown()"
+        (contextmenu)="openMenu({ kind: 'canvas' }, $event)"
+      >
+        <defs>
+          <marker id="sd-arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+            <path d="M0 0 10 4 0 8z" fill="#334155" />
+          </marker>
+        </defs>
+        @for (line of lines(); track line.connection.id) {
+          <g
+            class="sd-connection"
+            [class.selected]="isSelected('connection', line.connection.id)"
+            tabindex="0"
+            role="button"
+            [attr.aria-label]="'Connection ' + (line.connection.label || 'unlabeled') + '. Enter to edit, Delete to remove.'"
+            (pointerdown)="$event.stopPropagation(); selected.set({ kind: 'connection', id: line.connection.id })"
+            (dblclick)="startEditConnection(line.connection.id)"
+            (keydown)="onConnectionKeydown(line.connection, $event)"
+            (contextmenu)="openMenu({ kind: 'connection', id: line.connection.id }, $event)"
+          >
+            <line class="hit" [attr.x1]="line.x1" [attr.y1]="line.y1" [attr.x2]="line.x2" [attr.y2]="line.y2" />
+            <line
+              class="stroke"
+              [attr.x1]="line.x1"
+              [attr.y1]="line.y1"
+              [attr.x2]="line.x2"
+              [attr.y2]="line.y2"
+              marker-end="url(#sd-arrow)"
+            />
+            @if (line.connection.label) {
+              <text class="label" [attr.x]="line.midX" [attr.y]="line.midY - 6" text-anchor="middle">
+                {{ line.connection.label }}
+              </text>
+            }
+          </g>
+        }
+        @for (node of nodes(); track node.id) {
+          <g
+            class="sd-node"
+            [class.selected]="isSelected('node', node.id)"
+            [class.source]="connectFrom() === node.id"
+            [attr.transform]="'translate(' + node.x + ' ' + node.y + ')'"
+            tabindex="0"
+            role="button"
+            [attr.aria-label]="node.label + '. Arrow keys move, Enter edits, Delete removes, Shift+F10 opens menu.'"
+            (pointerdown)="onNodePointerDown(node, $event)"
+            (pointermove)="onNodePointerMove($event)"
+            (pointerup)="onNodePointerUp()"
+            (pointercancel)="onNodePointerUp()"
+            (dblclick)="onNodeDoubleClick(node)"
+            (keydown)="onNodeKeydown(node, $event)"
+            (contextmenu)="openMenu({ kind: 'node', id: node.id }, $event)"
+          >
+            <rect class="frame" x="0" y="-4" [attr.width]="nodeWidth" [attr.height]="nodeHeight" rx="8" />
+            <image
+              [attr.href]="iconSrc(node)"
+              [attr.x]="(nodeWidth - nodeSize) / 2"
+              y="0"
+              [attr.width]="nodeSize"
+              [attr.height]="nodeSize"
+            />
+            <text class="node-label" [attr.x]="nodeWidth / 2" [attr.y]="nodeSize + 18" text-anchor="middle">
+              {{ node.label }}
+            </text>
+          </g>
+        }
+      </svg>
+    </main>
+  </div>
+
+  @if (menu(); as m) {
+    <div
+      class="sd-menu"
+      role="menu"
+      [style.left.px]="m.x"
+      [style.top.px]="m.y"
+      (click)="$event.stopPropagation()"
+      (contextmenu)="$event.preventDefault()"
+    >
+      @switch (m.target.kind) {
+        @case ('node') {
+          <button type="button" role="menuitem" (click)="startEditNode(m.target.id)">Edit…</button>
+          <button type="button" role="menuitem" (click)="startConnection(m.target.id)">Connect to…</button>
+          <button type="button" role="menuitem" (click)="duplicateNode(m.target.id)">Duplicate</button>
+          <button type="button" role="menuitem" (click)="deleteNode(m.target.id)">Delete</button>
+        }
+        @case ('connection') {
+          <button type="button" role="menuitem" (click)="startEditConnection(m.target.id)">Edit label…</button>
+          <button type="button" role="menuitem" (click)="reverseConnection(m.target.id)">Reverse direction</button>
+          <button type="button" role="menuitem" (click)="deleteConnection(m.target.id)">Delete</button>
+        }
+        @default {
+          <button type="button" role="menuitem" (click)="triggerIconImport()">Import icons…</button>
+          <button type="button" role="menuitem" (click)="clearAll()">Clear canvas</button>
+        }
+      }
+    </div>
+  }
+
+  @if (editing(); as edit) {
+    <div class="sd-backdrop" (click)="editing.set(null)"></div>
+    <form
+      class="sd-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="sd-edit-title"
+      (submit)="saveEdit($event)"
+    >
+      <h2 id="sd-edit-title">{{ edit.kind === 'node' ? 'Edit component' : 'Edit connection' }}</h2>
+      <label>
+        <span>Label</span>
+        <input type="text" [value]="edit.label" (input)="onEditLabel($event)" />
+      </label>
+      @if (edit.kind === 'node') {
+        <label>
+          <span>Icon</span>
+          <select (change)="onEditIcon($event)">
+            @for (icon of store.icons(); track icon.id) {
+              <option [value]="icon.id" [selected]="icon.id === edit.iconId">{{ icon.name }}</option>
+            }
+          </select>
+        </label>
+      }
+      <div class="sd-dialog-actions">
+        <button type="button" (click)="editing.set(null)">Cancel</button>
+        <button type="submit" class="primary">Save</button>
+      </div>
+    </form>
+  }
+</div>
