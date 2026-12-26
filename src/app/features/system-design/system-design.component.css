@@ -1,0 +1,53 @@
+:host{display:block}
+.sd-shell{height:100vh;display:flex;flex-direction:column;background:#f8fafc;color:#1e293b}
+.sd-header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 16px;background:#fff;border-bottom:1px solid #cbd5e1}
+.sd-brand{display:flex;align-items:center;gap:8px}
+.brand-link{color:#1d4ed8;font-weight:800;text-decoration:none}
+.sd-actions{display:flex;gap:6px}
+button{font:inherit}
+.sd-actions button{padding:6px 9px;border:1px solid #64748b;border-radius:4px;background:#fff;color:#1e293b;cursor:pointer}
+.sd-actions button:disabled{opacity:.6;cursor:wait}
+.sd-status{flex:1;margin:0;color:#475569;font-size:12px;text-align:right}
+.sd-workspace{flex:1;min-height:0;display:flex}
+.sd-palette{width:240px;flex:none;overflow:auto;padding:10px;background:#fff;border-right:1px solid #cbd5e1}
+.sd-palette h2{margin:0 4px 8px;font-size:16px}
+.sd-palette h3{margin:12px 4px 4px;color:#475569;font-size:12px;text-transform:uppercase}
+.sd-search{display:grid;gap:3px;margin:0 4px;font-size:12px;color:#334155}
+.sd-search input{padding:5px;border:1px solid #64748b;border-radius:4px;font:inherit}
+.sd-import-icons{width:calc(100% - 8px);margin:8px 4px 0;padding:6px;border:1px dashed #1d4ed8;border-radius:4px;background:#eff6ff;color:#1e3a8a;cursor:pointer}
+.sd-help{margin:8px 4px;color:#475569;font-size:12px}
+.sd-icon-list{display:grid;margin:0;padding:0;list-style:none}
+.sd-icon-list li{position:relative}
+.sd-icon{width:100%;display:flex;align-items:center;gap:8px;margin:2px 0;padding:4px;border:1px solid transparent;border-radius:6px;background:#fff;color:#334155;text-align:left;font-size:13px;cursor:grab}
+.sd-icon:hover{border-color:#cbd5e1;background:#f8fafc}
+.sd-icon-remove{position:absolute;top:50%;right:4px;transform:translateY(-50%);width:24px;height:24px;border:0;border-radius:50%;background:#fee2e2;color:#7f1d1d;cursor:pointer}
+.sd-canvas{position:relative;flex:1;min-width:0;overflow:auto}
+.sd-surface{display:block;background-color:#f8fafc;background-image:radial-gradient(#cbd5e1 1px,transparent 1px);background-size:20px 20px}
+.sd-surface.connecting{cursor:crosshair}
+.sd-hint{position:sticky;top:12px;left:12px;z-index:2;width:max-content;max-width:calc(100% - 24px);margin:12px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#475569;font-size:12px;pointer-events:none}
+.sd-hint--active{border-color:#1d4ed8;color:#1e3a8a}
+.sd-node{cursor:move;outline:none}
+.sd-node .frame{fill:transparent;stroke:transparent;stroke-width:2}
+.sd-node:hover .frame{stroke:#cbd5e1}
+.sd-node.selected .frame,.sd-node:focus-visible .frame{stroke:#1d4ed8;fill:rgba(37,99,235,.06)}
+.sd-node.source .frame{stroke:#b45309;stroke-dasharray:5 3}
+.sd-node image{pointer-events:none}
+.node-label{fill:#0f172a;font-size:13px;pointer-events:none;user-select:none}
+.sd-connection{outline:none;cursor:pointer}
+.sd-connection .hit{stroke:transparent;stroke-width:14}
+.sd-connection .stroke{stroke:#334155;stroke-width:2}
+.sd-connection.selected .stroke,.sd-connection:focus-visible .stroke,.sd-connection:hover .stroke{stroke:#1d4ed8;stroke-width:3}
+.sd-connection .label{fill:#0f172a;font-size:12px;stroke:#fff;stroke-width:4px;paint-order:stroke;pointer-events:none}
+.sd-menu{position:fixed;z-index:10;min-width:170px;display:grid;padding:4px;border:1px solid #64748b;border-radius:7px;background:#fff;box-shadow:0 4px 14px rgba(15,23,42,.2)}
+.sd-menu button{padding:7px 9px;border:0;background:#fff;color:#1e293b;text-align:left;cursor:pointer}
+.sd-menu button:hover,.sd-menu button:focus-visible{background:#eff6ff}
+.sd-backdrop{position:fixed;inset:0;z-index:20;background:rgba(15,23,42,.35)}
+.sd-dialog{position:fixed;z-index:21;top:50%;left:50%;transform:translate(-50%,-50%);width:min(340px,90vw);display:grid;gap:10px;padding:16px;border-radius:8px;background:#fff;box-shadow:0 10px 30px rgba(15,23,42,.3)}
+.sd-dialog h2{margin:0;font-size:16px}
+.sd-dialog label{display:grid;gap:3px;color:#334155;font-size:13px}
+.sd-dialog input,.sd-dialog select{padding:6px;border:1px solid #64748b;border-radius:4px;font:inherit}
+.sd-dialog-actions{display:flex;justify-content:flex-end;gap:6px}
+.sd-dialog-actions button{padding:6px 12px;border:1px solid #64748b;border-radius:4px;background:#fff;cursor:pointer}
+.sd-dialog-actions .primary{border-color:#1d4ed8;background:#1d4ed8;color:#fff}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}
+@media(max-width:700px){.sd-palette{width:160px}.sd-status{display:none}}
