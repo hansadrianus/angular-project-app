@@ -37,6 +37,12 @@ import { RouterLink } from '@angular/router';
             <p>Drag Azure or custom icons to sketch architectures and export JSON or images.</p>
             <span class="destination-action">Open System Design</span>
           </a>
+          <a routerLink="/pdf" class="destination-card">
+            <span class="destination-icon" aria-hidden="true">PDF</span>
+            <h2>PDF Editor</h2>
+            <p>Add text and signatures, save a local draft, and download your PDF.</p>
+            <span class="destination-action">Open PDF Editor</span>
+          </a>
         </div>
       </section>
     </main>
