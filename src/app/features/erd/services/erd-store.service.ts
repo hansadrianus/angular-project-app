@@ -5,7 +5,11 @@ import {
   ErdEntity,
   ErdField,
   ErdDataType,
-  ErdRelationshipSide
+  ErdRelationshipSide,
+  ErdMultiplicity,
+  cardinalityFor,
+  endpointMultiplicity,
+  isErdMultiplicity
 } from '../models/erd.model';
 
 const STORAGE_KEY = 'erd-catalog-designer-v1';
@@ -229,7 +233,9 @@ export class ErdStoreService {
     targetEntityId: string,
     targetFieldId: string,
     cardinality: ErdCardinality,
-    sourceSide?: ErdRelationshipSide
+    sourceSide?: ErdRelationshipSide,
+    sourceMultiplicity?: ErdMultiplicity,
+    targetMultiplicity?: ErdMultiplicity
   ): void {
     this.document.update((doc) => ({
       ...doc,
@@ -242,6 +248,8 @@ export class ErdStoreService {
           targetEntityId,
           targetFieldId,
           cardinality,
+          ...(sourceMultiplicity === undefined ? {} : { sourceMultiplicity }),
+          ...(targetMultiplicity === undefined ? {} : { targetMultiplicity }),
           ...(sourceSide === undefined ? {} : { sourceSide })
         }
       ]
@@ -269,6 +277,27 @@ export class ErdStoreService {
         return endpoint === 'source'
           ? { ...relationship, sourceSide: side }
           : { ...relationship, targetSide: side };
+      })
+    }));
+  }
+
+  updateRelationshipMultiplicity(
+    relationshipId: string,
+    endpoint: 'source' | 'target',
+    multiplicity: ErdMultiplicity
+  ): void {
+    this.document.update((doc) => ({
+      ...doc,
+      relationships: doc.relationships.map((relationship) => {
+        if (relationship.id !== relationshipId) return relationship;
+        const source = endpoint === 'source' ? multiplicity : endpointMultiplicity(relationship, 'source');
+        const target = endpoint === 'target' ? multiplicity : endpointMultiplicity(relationship, 'target');
+        return {
+          ...relationship,
+          sourceMultiplicity: source,
+          targetMultiplicity: target,
+          cardinality: cardinalityFor(source, target)
+        };
       })
     }));
   }
@@ -379,6 +408,7 @@ export class ErdStoreService {
     const validCardinalities: ErdCardinality[] = [
       'one-to-one',
       'one-to-many',
+      'many-to-one',
       'many-to-many'
     ];
 
@@ -403,6 +433,14 @@ export class ErdStoreService {
         !validCardinalities.includes(relationship['cardinality'] as ErdCardinality)
       ) {
         throw new Error('Invalid relationship cardinality.');
+      }
+      const sourceMultiplicity = relationship['sourceMultiplicity'];
+      const targetMultiplicity = relationship['targetMultiplicity'];
+      if (
+        (sourceMultiplicity !== undefined && !isErdMultiplicity(sourceMultiplicity)) ||
+        (targetMultiplicity !== undefined && !isErdMultiplicity(targetMultiplicity))
+      ) {
+        throw new Error('Invalid relationship multiplicity.');
       }
       const sourceSide = relationship['sourceSide'];
       const targetSide = relationship['targetSide'];
@@ -434,6 +472,8 @@ export class ErdStoreService {
         targetEntityId: relationship['targetEntityId'],
         targetFieldId: relationship['targetFieldId'],
         cardinality: relationship['cardinality'] as ErdCardinality,
+        ...(sourceMultiplicity === undefined ? {} : { sourceMultiplicity }),
+        ...(targetMultiplicity === undefined ? {} : { targetMultiplicity }),
         ...(sourceSide === undefined ? {} : { sourceSide }),
         ...(targetSide === undefined ? {} : { targetSide })
       });

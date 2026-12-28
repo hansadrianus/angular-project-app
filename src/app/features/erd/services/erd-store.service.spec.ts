@@ -61,4 +61,24 @@ describe('ErdStoreService relationship endpoint sides', () => {
     });
     expect(store.document().relationships[0]).not.toHaveProperty('targetSide');
   });
+
+  it('round-trips optional multiplicities and keeps cardinality in sync', () => {
+    store.updateRelationshipMultiplicity(relationship.id, 'source', '0..*');
+    store.updateRelationshipMultiplicity(relationship.id, 'target', '0..1');
+    const exported = store.exportDocument();
+    expect(exported.relationships[0]).toMatchObject({
+      cardinality: 'many-to-one',
+      sourceMultiplicity: '0..*',
+      targetMultiplicity: '0..1'
+    });
+    store.importDocument(exported);
+    expect(store.exportDocument().relationships[0]).toEqual(exported.relationships[0]);
+  });
+
+  it('rejects invalid multiplicities when importing', () => {
+    const document = store.exportDocument();
+    const invalid = document.relationships[0] as unknown as Record<string, unknown>;
+    invalid['targetMultiplicity'] = '2..*';
+    expect(() => store.validateDocument(document)).toThrow('Invalid relationship multiplicity.');
+  });
 });

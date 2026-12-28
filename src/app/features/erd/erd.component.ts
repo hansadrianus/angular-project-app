@@ -5,7 +5,12 @@ import {
   ErdEntity,
   ErdField,
   ErdRelationship,
-  ErdRelationshipSide
+  ErdRelationshipSide,
+  ErdMultiplicity,
+  ERD_MULTIPLICITIES,
+  cardinalityFor,
+  endpointMultiplicity,
+  isErdMultiplicity
 } from './models/erd.model';
 import { ERD_DATA_TYPES, ErdStoreService } from './services/erd-store.service';
 
@@ -56,7 +61,9 @@ export class ErdComponent {
   readonly sourceFieldId = signal('');
   readonly targetEntityId = signal('');
   readonly targetFieldId = signal('');
-  readonly cardinality = signal<ErdRelationship['cardinality']>('one-to-many');
+  readonly multiplicities = ERD_MULTIPLICITIES;
+  readonly sourceMultiplicity = signal<ErdMultiplicity>('1..1');
+  readonly targetMultiplicity = signal<ErdMultiplicity>('1..*');
   readonly selectedRelationshipId = signal<string | null>(null);
   readonly editingEntityId = signal<string | null>(null);
   readonly importInput = viewChild<ElementRef<HTMLInputElement>>('importInput');
@@ -509,8 +516,10 @@ export class ErdComponent {
       this.sourceFieldId(),
       this.targetEntityId(),
       this.targetFieldId(),
-      this.cardinality(),
-      this.relationshipSourceSide
+      cardinalityFor(this.sourceMultiplicity(), this.targetMultiplicity()),
+      this.relationshipSourceSide,
+      this.sourceMultiplicity(),
+      this.targetMultiplicity()
     );
     this.relationshipEditor.set(false);
   }
@@ -556,7 +565,7 @@ export class ErdComponent {
     const entities = this.store.document().entities;
     const source = entities.find((entity) => entity.id === relationship.sourceEntityId);
     const target = entities.find((entity) => entity.id === relationship.targetEntityId);
-    return `Relationship from ${source?.name ?? 'unknown entity'} to ${target?.name ?? 'unknown entity'}. Click or press Enter or Space to select. Drag near either end to adjust its side.`;
+    return `Relationship from ${source?.name ?? 'unknown entity'} (${this.relationshipMultiplicity(relationship, 'source')}) to ${target?.name ?? 'unknown entity'} (${this.relationshipMultiplicity(relationship, 'target')}). Click or press Enter or Space to select. Drag near either end to adjust its side.`;
   }
 
   onRelationshipKeydown(event: KeyboardEvent, relationshipId: string): void {
@@ -572,13 +581,51 @@ export class ErdComponent {
     this.deleteRelationship(relationshipId);
   }
 
-  relationshipMarker(
+  relationshipMultiplicity(
     relationship: ErdRelationship,
     endpoint: 'source' | 'target'
-  ): string {
-    if (relationship.cardinality === 'one-to-one') return 'erd-one';
-    if (relationship.cardinality === 'many-to-many') return 'erd-many';
-    return endpoint === 'source' ? 'erd-one' : 'erd-many';
+  ): ErdMultiplicity {
+    return endpointMultiplicity(relationship, endpoint);
+  }
+
+  setDraftMultiplicity(endpoint: 'source' | 'target', event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    if (!isErdMultiplicity(value)) return;
+    (endpoint === 'source' ? this.sourceMultiplicity : this.targetMultiplicity).set(value);
+  }
+
+  setRelationshipMultiplicity(
+    relationshipId: string,
+    endpoint: 'source' | 'target',
+    event: Event
+  ): void {
+    const value = (event.target as HTMLSelectElement).value;
+    if (isErdMultiplicity(value)) {
+      this.store.updateRelationshipMultiplicity(relationshipId, endpoint, value);
+    }
+  }
+
+  relationshipLabelPosition(
+    relationship: ErdRelationship,
+    endpoint: 'source' | 'target'
+  ): { x: number; y: number } {
+    const point = this.relationshipEndpointFor(relationship, endpoint);
+    const side = this.endpointSideFor(relationship, endpoint);
+    switch (side) {
+      case 'left': return { x: point.x - 35, y: point.y - 8 };
+      case 'right': return { x: point.x + 35, y: point.y - 8 };
+      case 'top': return { x: point.x, y: point.y - 24 };
+      case 'bottom': return { x: point.x, y: point.y + 32 };
+    }
+  }
+
+  relationshipDescription(relationship: ErdRelationship): string {
+    const entities = this.store.document().entities;
+    const source = entities.find((entity) => entity.id === relationship.sourceEntityId);
+    const target = entities.find((entity) => entity.id === relationship.targetEntityId);
+    const sourceField = source?.fields.find((field) => field.id === relationship.sourceFieldId);
+    const targetField = target?.fields.find((field) => field.id === relationship.targetFieldId);
+    return `${source?.name ?? 'Unknown'}.${sourceField?.name ?? 'Unknown'} → ${target?.name ?? 'Unknown'}.${targetField?.name ?? 'Unknown'}`;
   }
 
   relationshipSide(

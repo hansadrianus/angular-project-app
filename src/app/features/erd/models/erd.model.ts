@@ -8,7 +8,33 @@ export type ErdDataType =
   | 'datetime'
   | 'JSON';
 
-export type ErdCardinality = 'one-to-one' | 'one-to-many' | 'many-to-many';
+export type ErdCardinality = 'one-to-one' | 'one-to-many' | 'many-to-one' | 'many-to-many';
+
+export const ERD_MULTIPLICITIES = ['0..1', '1..1', '0..*', '1..*'] as const;
+export type ErdMultiplicity = (typeof ERD_MULTIPLICITIES)[number];
+
+export function isErdMultiplicity(value: unknown): value is ErdMultiplicity {
+  return ERD_MULTIPLICITIES.some((multiplicity) => multiplicity === value);
+}
+
+export function cardinalityFor(source: ErdMultiplicity, target: ErdMultiplicity): ErdCardinality {
+  const sourceMany = source.endsWith('*');
+  const targetMany = target.endsWith('*');
+  if (sourceMany) return targetMany ? 'many-to-many' : 'many-to-one';
+  return targetMany ? 'one-to-many' : 'one-to-one';
+}
+
+export function endpointMultiplicity(
+  relationship: ErdRelationship,
+  endpoint: 'source' | 'target'
+): ErdMultiplicity {
+  const explicit = endpoint === 'source' ? relationship.sourceMultiplicity : relationship.targetMultiplicity;
+  if (explicit) return explicit;
+  const many = endpoint === 'source'
+    ? relationship.cardinality === 'many-to-one' || relationship.cardinality === 'many-to-many'
+    : relationship.cardinality === 'one-to-many' || relationship.cardinality === 'many-to-many';
+  return many ? '1..*' : '1..1';
+}
 
 export type ErdRelationshipSide = 'left' | 'right' | 'top' | 'bottom';
 
@@ -41,6 +67,8 @@ export interface ErdRelationship {
   targetEntityId: string;
   targetFieldId: string;
   cardinality: ErdCardinality;
+  sourceMultiplicity?: ErdMultiplicity;
+  targetMultiplicity?: ErdMultiplicity;
   sourceSide?: ErdRelationshipSide;
   targetSide?: ErdRelationshipSide;
 }
