@@ -1,7 +1,7 @@
 import { Component, computed, ElementRef, OnDestroy, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { getDocument, type PDFDocumentLoadingTask, type PDFDocumentProxy, type RenderTask } from 'pdfjs-dist';
-import { exportPdf, loadDraft, type PdfDraft, type PdfOverlay, saveDraft } from './pdf-document';
+import { exportPdf, loadDraft, mergePdfs, type PdfDraft, type PdfOverlay, saveDraft } from './pdf-document';
 
 @Component({
   selector: 'app-pdf',
@@ -30,6 +30,7 @@ export class PdfComponent implements OnDestroy {
   private renderVersion = 0;
   private drawing = false;
   private hasDrawing = false;
+  private drag: { pointerId: number; id: string; startX: number; startY: number; x: number; y: number; pageWidth: number; pageHeight: number } | null = null;
 
   async upload(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
@@ -47,6 +48,73 @@ export class PdfComponent implements OnDestroy {
       if (!draft) throw new Error('No local draft has been saved yet.');
       await this.open(draft);
       this.status.set('Local draft restored.');
+    });
+  }
+
+  async merge(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const files = Array.from(input.files ?? []);
+    input.value = '';
+    if (!this.bytes || !files.length) return;
+    await this.run(async () => {
+      const additions: ArrayBuffer[] = [];
+      for (const file of files) {
+        try {
+          additions.push(await file.arrayBuffer());
+        } catch {
+          throw new Error(`Could not read "${file.name}".`);
+        }
+      }
+      let merged: Uint8Array;
+      try {
+        merged = await mergePdfs(this.bytes!, additions);
+      } catch (error) {
+        throw new Error(`Could not merge the selected PDFs: ${error instanceof Error ? error.message : 'Invalid PDF.'}`);
+      }
+      const selectedId = this.selectedId();
+      await this.open({
+        name: this.name(),
+        bytes: new Uint8Array(merged).buffer,
+        overlays: this.overlays(),
+      }, this.pageNumber());
+      this.selectedId.set(selectedId);
+      this.status.set(`Added ${files.length} PDF${files.length === 1 ? '' : 's'}. Save the draft or download to keep the merged document.`);
+    });
+  }
+
+  async uploadImage(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || !this.bytes) return;
+    await this.run(async () => {
+      if (file.type !== 'image/png' && file.type !== 'image/jpeg') {
+        throw new Error('Choose a PNG or JPEG image.');
+      }
+      const image = await new Promise<{ data: string; aspectRatio: number }>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Could not read the image.'));
+        reader.onload = () => {
+          if (typeof reader.result !== 'string') {
+            reject(new Error('Could not read the image.'));
+            return;
+          }
+          const data = reader.result;
+          const preview = new Image();
+          preview.onerror = () => reject(new Error('The image could not be decoded.'));
+          preview.onload = () => resolve({ data, aspectRatio: preview.naturalWidth / preview.naturalHeight });
+          preview.src = data;
+        };
+        reader.readAsDataURL(file);
+      });
+      const overlay: PdfOverlay = {
+        id: crypto.randomUUID(), page: this.pageNumber(), kind: 'image',
+        text: '', image: image.data, imageAspectRatio: image.aspectRatio,
+        x: 10, y: 10, width: 30, fontSize: 16, cover: false,
+      };
+      this.overlays.update((items) => [...items, overlay]);
+      this.selectedId.set(overlay.id);
+      this.status.set('Image added. Drag it or use the position controls.');
     });
   }
 
@@ -72,7 +140,7 @@ export class PdfComponent implements OnDestroy {
     });
   }
 
-  private async open(draft: PdfDraft): Promise<void> {
+  private async open(draft: PdfDraft, pageNumber = 1): Promise<void> {
     const task = getDocument({ data: draft.bytes.slice(0) });
     let pdf: PDFDocumentProxy;
     try {
@@ -89,7 +157,7 @@ export class PdfComponent implements OnDestroy {
     this.overlays.set(draft.overlays);
     this.selectedId.set('');
     this.pageCount.set(pdf.numPages);
-    this.pageNumber.set(1);
+    this.pageNumber.set(pageNumber);
     await this.renderPage();
     await old?.destroy();
     this.status.set('PDF opened locally.');
@@ -119,7 +187,7 @@ export class PdfComponent implements OnDestroy {
     this.renderTask = null;
   }
 
-  add(kind: PdfOverlay['kind']): void {
+  add(kind: 'text' | 'signature' | 'drawing'): void {
     if (kind === 'drawing' && !this.hasDrawing) {
       this.error.set('Draw a signature first, or add a typed signature.');
       return;
@@ -164,6 +232,32 @@ export class PdfComponent implements OnDestroy {
       x: Math.min(99, Math.max(0, Math.round((event.clientX - rect.left) / rect.width * 100))),
       y: Math.min(99, Math.max(0, Math.round((event.clientY - rect.top) / rect.height * 100))),
     });
+  }
+
+  startDrag(event: PointerEvent, item: PdfOverlay): void {
+    event.stopPropagation();
+    if (this.busy() || !event.isPrimary || event.button !== 0) return;
+    const element = event.currentTarget as HTMLElement;
+    const page = element.parentElement;
+    if (!page) return;
+    const rect = page.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    this.selectedId.set(item.id);
+    this.drag = { pointerId: event.pointerId, id: item.id, startX: event.clientX, startY: event.clientY, x: item.x, y: item.y, pageWidth: rect.width, pageHeight: rect.height };
+    element.setPointerCapture(event.pointerId);
+  }
+
+  moveDrag(event: PointerEvent): void {
+    const drag = this.drag;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    event.preventDefault();
+    const x = Math.min(99, Math.max(0, drag.x + (event.clientX - drag.startX) / drag.pageWidth * 100));
+    const y = Math.min(99, Math.max(0, drag.y + (event.clientY - drag.startY) / drag.pageHeight * 100));
+    this.overlays.update((items) => items.map((item) => item.id === drag.id ? { ...item, x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100 } : item));
+  }
+
+  stopDrag(event: PointerEvent): void {
+    if (this.drag?.pointerId === event.pointerId) this.drag = null;
   }
 
   remove(): void {

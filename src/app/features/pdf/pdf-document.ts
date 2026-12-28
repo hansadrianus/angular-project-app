@@ -1,4 +1,4 @@
-import { degrees, PDFDocument, rgb, StandardFonts } from 'pdf-lib';
+import { degrees, PDFDocument, PDFName, rgb, StandardFonts } from 'pdf-lib';
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
 
 GlobalWorkerOptions.workerSrc = new URL('assets/pdf.worker.min.mjs', document.baseURI).toString();
@@ -6,9 +6,10 @@ GlobalWorkerOptions.workerSrc = new URL('assets/pdf.worker.min.mjs', document.ba
 export interface PdfOverlay {
   id: string;
   page: number;
-  kind: 'text' | 'signature' | 'drawing';
+  kind: 'text' | 'signature' | 'drawing' | 'image';
   text: string;
   image: string;
+  imageAspectRatio?: number;
   x: number;
   y: number;
   width: number;
@@ -20,6 +21,23 @@ export interface PdfDraft {
   name: string;
   bytes: ArrayBuffer;
   overlays: PdfOverlay[];
+}
+
+export async function mergePdfs(base: ArrayBuffer, additions: ArrayBuffer[]): Promise<Uint8Array> {
+  const document = await PDFDocument.load(base.slice(0));
+  for (const bytes of additions) {
+    const source = await PDFDocument.load(bytes.slice(0));
+    if (source.catalog.AcroForm()?.has(PDFName.of('XFA'))) {
+      throw new Error('PDFs with XFA forms cannot be merged.');
+    }
+    const form = source.getForm();
+    if (form.getFields().length) {
+      form.flatten();
+    }
+    const pages = await document.copyPages(source, source.getPageIndices());
+    for (const page of pages) document.addPage(page);
+  }
+  return document.save();
 }
 
 export async function exportPdf(bytes: ArrayBuffer, overlays: PdfOverlay[]): Promise<Uint8Array> {
@@ -35,7 +53,8 @@ export async function exportPdf(bytes: ArrayBuffer, overlays: PdfOverlay[]): Pro
       const x = (overlay.x / 100) * viewport.width;
       const y = (overlay.y / 100) * viewport.height;
       const width = (overlay.width / 100) * viewport.width;
-      const height = overlay.kind === 'drawing' ? width * 0.3 : overlay.fontSize * 1.3;
+      const isImage = overlay.kind === 'drawing' || overlay.kind === 'image';
+      const height = isImage ? width / (overlay.imageAspectRatio ?? (10 / 3)) : overlay.fontSize * 1.3;
       const [left, bottom] = viewport.convertToPdfPoint(x, y + height);
       const rotation = degrees(page.getRotation().angle);
       const unitScale = Math.hypot(viewport.transform[0], viewport.transform[1]);
@@ -43,8 +62,10 @@ export async function exportPdf(bytes: ArrayBuffer, overlays: PdfOverlay[]): Pro
       if (overlay.cover) {
         page.drawRectangle({ x: left, y: bottom, width: width / unitScale, height: height / unitScale, rotate: rotation, color: rgb(1, 1, 1) });
       }
-      if (overlay.kind === 'drawing') {
-        const image = await document.embedPng(overlay.image);
+      if (isImage) {
+        const image = overlay.image.startsWith('data:image/jpeg;')
+          ? await document.embedJpg(overlay.image)
+          : await document.embedPng(overlay.image);
         page.drawImage(image, { x: left, y: bottom, width: width / unitScale, height: height / unitScale, rotate: rotation });
       } else {
         const font = overlay.kind === 'signature' ? italic : regular;
