@@ -28,7 +28,7 @@
       (mouseup)="onCanvasMouseUp()"
       (pointermove)="updateConnectionPreview($event)"
     >
-      <div class="canvas-hint">Right-click to create entities or manage the diagram. Drag nodes to arrange them, drag an entity edge to create a relationship, or click a relationship to highlight it. Drag near either end to adjust its side.</div>
+      <div class="canvas-hint">Right-click to create entities or manage the diagram. Drag nodes to arrange them, drag an entity edge to create a relationship, or click a relationship to highlight it. Drag near either end to adjust its side. Use Add relationship to change multiplicities.</div>
       <svg
         class="relationships"
         aria-label="Entity relationships"
@@ -41,8 +41,6 @@
             [class.selected]="selectedRelationshipId() === relationship.id"
             [attr.data-relationship-id]="relationship.id"
             [attr.d]="relationshipPath(relationship)"
-            [attr.marker-start]="'url(#' + relationshipMarker(relationship, 'source') + ')'"
-            [attr.marker-end]="'url(#' + relationshipMarker(relationship, 'target') + ')'"
             cursor="pointer"
             [attr.role]="'button'"
             [attr.tabindex]="0"
@@ -62,6 +60,16 @@
             (pointerdown)="startRelationshipEndpointDrag(relationship.id, $event)"
             (click)="selectRelationship(relationship.id)"
           />
+          @for (endpoint of relationshipEndpoints; track endpoint) {
+            <text
+              class="relationship-multiplicity"
+              [attr.data-multiplicity-endpoint]="endpoint"
+              [attr.x]="relationshipLabelPosition(relationship, endpoint).x"
+              [attr.y]="relationshipLabelPosition(relationship, endpoint).y"
+              text-anchor="middle"
+              aria-hidden="true"
+            >{{ relationshipMultiplicity(relationship, endpoint) }}</text>
+          }
         }
         @if (connectionDraft()) {
           <path
@@ -70,14 +78,6 @@
             aria-hidden="true"
           />
         }
-        <defs>
-          <marker id="erd-one" markerWidth="12" markerHeight="18" refX="6" refY="9" orient="auto">
-            <path d="M6,2 L6,16" class="cardinality-line" />
-          </marker>
-          <marker id="erd-many" markerWidth="16" markerHeight="18" refX="14" refY="9" orient="auto">
-            <path d="M14,9 L2,2 M14,9 L2,16 M14,9 L14,2 M14,9 L14,16" class="cardinality-line" />
-          </marker>
-        </defs>
       </svg>
 
       @for (entity of placedEntities; track entity.id) {
@@ -179,11 +179,18 @@
           }
         </select>
       </label>
-      <label>Cardinality
-        <select [value]="cardinality()" (change)="cardinality.set($any($event.target).value)">
-          <option value="one-to-one">One to one</option>
-          <option value="one-to-many">One to many</option>
-          <option value="many-to-many">Many to many</option>
+      <label>From multiplicity
+        <select [value]="sourceMultiplicity()" (change)="setDraftMultiplicity('source', $event)">
+          @for (multiplicity of multiplicities; track multiplicity) {
+            <option [value]="multiplicity">{{ multiplicity }}</option>
+          }
+        </select>
+      </label>
+      <label>To multiplicity
+        <select [value]="targetMultiplicity()" (change)="setDraftMultiplicity('target', $event)">
+          @for (multiplicity of multiplicities; track multiplicity) {
+            <option [value]="multiplicity">{{ multiplicity }}</option>
+          }
         </select>
       </label>
       <button type="button" class="primary" (click)="createRelationship()">Create relationship</button>
@@ -191,8 +198,21 @@
       @if (store.document().relationships.length) {
         <div class="relationship-list">
           @for (relationship of store.document().relationships; track relationship.id) {
-            <div>
-              <span>{{ relationship.cardinality }}</span>
+            <div class="relationship-list-item">
+              <strong>{{ relationshipDescription(relationship) }}</strong>
+              @for (endpoint of relationshipEndpoints; track endpoint) {
+                <label>{{ endpoint === 'source' ? 'From' : 'To' }} multiplicity
+                  <select
+                    [attr.aria-label]="relationshipDescription(relationship) + ' ' + endpoint + ' multiplicity'"
+                    [value]="relationshipMultiplicity(relationship, endpoint)"
+                    (change)="setRelationshipMultiplicity(relationship.id, endpoint, $event)"
+                  >
+                    @for (multiplicity of multiplicities; track multiplicity) {
+                      <option [value]="multiplicity">{{ multiplicity }}</option>
+                    }
+                  </select>
+                </label>
+              }
               <button type="button" (click)="deleteRelationship(relationship.id)">Delete</button>
             </div>
           }

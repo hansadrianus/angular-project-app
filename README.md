@@ -2,6 +2,14 @@
 
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.1.8.
 
+## ERD relationship multiplicity
+
+The relationship editor sets multiplicity independently at each entity endpoint:
+`0..1` (optional one), `1..1` (exactly one), `0..*` (optional many), or
+`1..*` (one or more). Existing relationships can be updated in the editor's
+relationship list. Older saved diagrams without explicit multiplicities retain
+their original required-one and one-or-more meanings.
+
 ## Development server
 
 To start a local development server, run:

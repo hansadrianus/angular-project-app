@@ -720,7 +720,8 @@ describe('ErdComponent', () => {
     fixture.componentInstance.openRelationshipEditor(source.id, target.id);
     fixture.componentInstance.sourceFieldId.set(source.fields[0].id);
     fixture.componentInstance.targetFieldId.set(target.fields[0].id);
-    fixture.componentInstance.cardinality.set('many-to-many');
+    fixture.componentInstance.sourceMultiplicity.set('0..*');
+    fixture.componentInstance.targetMultiplicity.set('1..*');
 
     fixture.componentInstance.createRelationship();
     fixture.detectChanges();
@@ -731,12 +732,14 @@ describe('ErdComponent', () => {
       sourceFieldId: source.fields[0].id,
       targetEntityId: target.id,
       targetFieldId: target.fields[0].id,
-      cardinality: 'many-to-many'
+      cardinality: 'many-to-many',
+      sourceMultiplicity: '0..*',
+      targetMultiplicity: '1..*'
     });
     fixture.destroy();
   });
 
-  it('maps each cardinality to the correct endpoint markers', () => {
+  it('maps legacy cardinalities to required endpoint multiplicities', () => {
     const store = TestBed.inject(ErdStoreService);
     store.addEntity('Customer');
     store.addEntity('Order');
@@ -772,12 +775,39 @@ describe('ErdComponent', () => {
       }
     ];
 
-    expect(fixture.componentInstance.relationshipMarker(relationships[0], 'source')).toBe('erd-one');
-    expect(fixture.componentInstance.relationshipMarker(relationships[0], 'target')).toBe('erd-one');
-    expect(fixture.componentInstance.relationshipMarker(relationships[1], 'source')).toBe('erd-one');
-    expect(fixture.componentInstance.relationshipMarker(relationships[1], 'target')).toBe('erd-many');
-    expect(fixture.componentInstance.relationshipMarker(relationships[2], 'source')).toBe('erd-many');
-    expect(fixture.componentInstance.relationshipMarker(relationships[2], 'target')).toBe('erd-many');
+    expect(fixture.componentInstance.relationshipMultiplicity(relationships[0], 'source')).toBe('1..1');
+    expect(fixture.componentInstance.relationshipMultiplicity(relationships[0], 'target')).toBe('1..1');
+    expect(fixture.componentInstance.relationshipMultiplicity(relationships[1], 'source')).toBe('1..1');
+    expect(fixture.componentInstance.relationshipMultiplicity(relationships[1], 'target')).toBe('1..*');
+    expect(fixture.componentInstance.relationshipMultiplicity(relationships[2], 'source')).toBe('1..*');
+    expect(fixture.componentInstance.relationshipMultiplicity(relationships[2], 'target')).toBe('1..*');
+    fixture.destroy();
+  });
+
+  it('updates existing endpoint multiplicities from the relationship editor', () => {
+    const store = TestBed.inject(ErdStoreService);
+    store.addEntity('Customer');
+    store.addEntity('Order');
+    const [source, target] = store.document().entities;
+    store.addRelationship(source.id, source.fields[0].id, target.id, target.fields[0].id, 'one-to-many');
+    const fixture = TestBed.createComponent(ErdComponent);
+    fixture.componentInstance.openRelationshipEditor();
+    fixture.detectChanges();
+
+    const select = fixture.nativeElement.querySelector(
+      '.relationship-list select[aria-label$="target multiplicity"]'
+    ) as HTMLSelectElement;
+    select.value = '0..*';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    expect(store.document().relationships[0]).toMatchObject({
+      sourceMultiplicity: '1..1',
+      targetMultiplicity: '0..*',
+      cardinality: 'one-to-many'
+    });
+    expect(fixture.nativeElement.querySelector('[data-multiplicity-endpoint="target"]').textContent.trim()).toBe('0..*');
+    expect(fixture.nativeElement.querySelector('.relationship-connector').getAttribute('aria-label')).toContain('0..*');
     fixture.destroy();
   });
 
@@ -877,7 +907,7 @@ describe('ErdComponent', () => {
     fixture.destroy();
   });
 
-  it('keeps cardinality markers attached and oriented along a vertical route', () => {
+  it('displays endpoint multiplicities outside entities on a vertical route', () => {
     const store = TestBed.inject(ErdStoreService);
     store.addEntity('Parent');
     const source = store.document().entities[0];
@@ -902,10 +932,12 @@ describe('ErdComponent', () => {
     expect(connector.getAttribute('d')).toBe(
       'M 150 300 C 150 252, 150 170, 150 122'
     );
-    expect(connector.getAttribute('marker-start')).toBe('url(#erd-one)');
-    expect(connector.getAttribute('marker-end')).toBe('url(#erd-many)');
-    expect(fixture.nativeElement.querySelector('#erd-one')?.getAttribute('orient')).toBe('auto');
-    expect(fixture.nativeElement.querySelector('#erd-many')?.getAttribute('orient')).toBe('auto');
+    const sourceLabel = fixture.nativeElement.querySelector('[data-multiplicity-endpoint="source"]') as SVGTextElement;
+    const targetLabel = fixture.nativeElement.querySelector('[data-multiplicity-endpoint="target"]') as SVGTextElement;
+    expect(sourceLabel.textContent?.trim()).toBe('1..1');
+    expect(targetLabel.textContent?.trim()).toBe('1..*');
+    expect(sourceLabel.getAttribute('y')).toBe('276');
+    expect(targetLabel.getAttribute('y')).toBe('154');
     fixture.destroy();
   });
 
