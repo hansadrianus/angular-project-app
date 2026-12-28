@@ -29,5 +29,9 @@ export const routes: Routes = [
         (module) => module.SystemDesignComponent,
       ),
   },
+  {
+    path: 'pdf',
+    loadComponent: () => import('./features/pdf/pdf.component').then((module) => module.PdfComponent),
+  },
   { path: '**', redirectTo: '' },
 ];

@@ -2,6 +2,20 @@
 
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.1.8.
 
+## PDF editor
+
+The PDF editor processes files on your device. Upload a PDF, add text or a typed
+or drawn visual signature, then position items by clicking the page or entering
+coordinates. Use a white background to cover existing text before adding its
+replacement. **The original content remains recoverable: this is not redaction.**
+Visual signatures are not cryptographic signatures, and changing a signed PDF
+may invalidate existing signatures. Encrypted PDFs are not supported.
+
+Save local draft stores one editable document and its overlays in this browser's
+local storage database; saving another draft replaces it. Clearing browser data
+removes the draft. Download creates a PDF copy; it does not save the editable
+draft. Standard PDF fonts limit added text to characters supported by Helvetica.
+
 ## ERD relationship multiplicity
 
 The relationship editor sets multiplicity independently at each entity endpoint:
