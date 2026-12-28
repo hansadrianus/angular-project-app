@@ -11,6 +11,13 @@ replacement. **The original content remains recoverable: this is not redaction.*
 Visual signatures are not cryptographic signatures, and changing a signed PDF
 may invalidate existing signatures. Encrypted PDFs are not supported.
 
+PNG and JPEG images and signatures can be dragged on the page or positioned
+with the coordinate controls. Merge PDFs appends files in the order supplied by
+the file picker; add them one at a time to control the order. It preserves the
+open document's editable overlays. Form fields in
+appended PDFs are flattened, and bookmarks and other document-level features
+may not be retained. XFA forms in appended PDFs are not supported.
+
 Save local draft stores one editable document and its overlays in this browser's
 local storage database; saving another draft replaces it. Clearing browser data
 removes the draft. Download creates a PDF copy; it does not save the editable

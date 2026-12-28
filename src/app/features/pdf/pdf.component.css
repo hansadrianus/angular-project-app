@@ -15,6 +15,8 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 .upload { position: relative; overflow: hidden; }
 .upload:focus-within { outline: 3px solid #1d4ed8; outline-offset: 2px; }
 .upload input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+.upload.disabled { opacity: 0.55; cursor: not-allowed; }
+.upload input:disabled { cursor: not-allowed; }
 .feedback { min-height: 1.25rem; margin: 0.5rem 0; }
 .draft-note { font-size: 0.9rem; margin-top: 0.5rem !important; }
 .error { color: #991b1b; font-weight: 600; }
@@ -34,7 +36,8 @@ label:not(.upload) input:not([type=checkbox]) { display: block; width: 100%; pad
 .page-scroll { overflow: auto; background: #e2e8f0; padding: 1rem; min-height: 200px; }
 .page { position: relative; width: fit-content; line-height: 0; }
 .page canvas { display: block; }
-.overlay { position: absolute; overflow: hidden; box-sizing: border-box; border: 1px dashed #475569; border-radius: 0; padding: 0; text-align: left; line-height: 1.3; white-space: pre; color: black; font-family: Arial, sans-serif; }
+.overlay { position: absolute; overflow: hidden; box-sizing: border-box; border: 1px dashed #475569; border-radius: 0; padding: 0; text-align: left; line-height: 1.3; white-space: pre; color: black; font-family: Arial, sans-serif; touch-action: none; cursor: grab; }
+.overlay:active { cursor: grabbing; }
 .overlay.active { outline: 2px solid #1d4ed8; }
 .overlay img { width: 100%; height: 100%; object-fit: fill; }
 @media (max-width: 750px) { .workspace { grid-template-columns: 1fr; } main { padding: 1rem; } }
