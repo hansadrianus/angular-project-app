@@ -1,3 +1,339 @@
 /* You can add global styles to this file, and also import other style files */
 
 @import 'tailwindcss';
+
+html {
+  color-scheme: light;
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: #f1f5f9;
+}
+
+html[data-theme='dark'] body {
+  background: #0f172a;
+}
+
+html[data-theme='dark'] app-root .theme-control,
+html[data-theme='dark'] app-root .theme-control select {
+  border-color: #64748b;
+  background: #1e293b;
+  color: #e2e8f0;
+}
+
+html[data-theme='dark'] app-root .landing,
+html[data-theme='dark'] app-root .erd-shell,
+html[data-theme='dark'] app-root .flowchart-shell,
+html[data-theme='dark'] app-root .sd-shell {
+  background-color: #0f172a;
+  color: #e2e8f0;
+}
+
+html[data-theme='dark']
+  app-root
+  :is(
+    .landing header,
+    .destination-card,
+    .erd-header,
+    .flowchart-header,
+    .shape-palette,
+    .sd-header,
+    .sd-palette,
+    .relationship-editor,
+    .context-menu,
+    .entity-editor,
+    .node-label-editor,
+    .lane-label-editor,
+    .flow-context-menu,
+    .sd-menu,
+    .sd-dialog,
+    .header,
+    aside,
+    .document,
+    .canvas-node
+  ) {
+  border-color: #475569;
+  background-color: #1e293b;
+  color: #e2e8f0;
+}
+
+html[data-theme='dark'] app-root :is(.canvas, .flow-canvas-surface, .sd-surface) {
+  background-color: #111827;
+  background-image: radial-gradient(#475569 1px, transparent 1px);
+}
+
+html[data-theme='dark'] app-root .page-scroll {
+  background-color: #334155;
+  background-image: none;
+}
+
+html[data-theme='dark'] app-root app-pdf {
+  background-color: #0f172a;
+  color: #e2e8f0;
+}
+
+html[data-theme='dark']
+  app-root
+  :is(
+    .canvas-hint,
+    .sd-hint,
+    .flowchart-swimlane,
+    .flowchart-lane,
+    .sd-dialog-actions button,
+    .relationship-list-item,
+    .node-field,
+    .editable-field
+  ) {
+  border-color: #475569;
+  background-color: #1e293b;
+  color: #cbd5e1;
+}
+
+html[data-theme='dark']
+  app-root
+  :is(
+    .breadcrumb,
+    .landing-content > p,
+    .destination-card p,
+    .operation-status,
+    .shape-palette h3,
+    .sd-palette h3,
+    .sd-help,
+    .sd-search,
+    .canvas-hint,
+    .sd-hint,
+    .flow-context-menu h3,
+    .flowchart-header,
+    .sd-header,
+    .notice,
+    .draft-note
+  ) {
+  color: #cbd5e1;
+}
+
+html[data-theme='dark'] app-root :is(.brand-link, .landing-brand, .home, .destination-action) {
+  color: #93c5fd;
+}
+
+html[data-theme='dark']
+  app-root
+  :is(
+    button,
+    input,
+    select,
+    textarea,
+    .palette-shape,
+    .sd-icon,
+    .flow-context-menu button,
+    .sd-menu button
+  ) {
+  border-color: #64748b;
+  background-color: #1e293b;
+  color: #e2e8f0;
+}
+
+html[data-theme='dark'] app-root :is(.palette-shape, .sd-icon) {
+  border-color: transparent;
+}
+
+html[data-theme='dark']
+  app-root
+  :is(
+    button:hover,
+    .palette-shape:hover,
+    .sd-icon:hover,
+    .flow-context-menu button:hover,
+    .sd-menu button:hover
+  ) {
+  background-color: #334155;
+}
+
+html[data-theme='dark'] app-root .primary,
+html[data-theme='dark'] app-root .node-label-editor button,
+html[data-theme='dark'] app-root .sd-dialog-actions .primary {
+  border-color: #2563eb;
+  background-color: #2563eb;
+  color: #fff;
+}
+
+html[data-theme='dark']
+  app-root
+  :is(
+    .canvas-node,
+    .node-label-editor,
+    .lane-label-editor,
+    .relationship-editor,
+    .context-menu,
+    .entity-editor,
+    .flow-context-menu,
+    .sd-menu,
+    .sd-dialog
+  ) {
+  box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
+}
+
+html[data-theme='dark'] app-root .node-heading {
+  background-color: #334155;
+}
+
+html[data-theme='dark'] app-root .lane-label,
+html[data-theme='dark'] app-root .swimlane-header {
+  border-color: #475569;
+  background-color: #334155;
+  color: #e2e8f0;
+}
+
+html[data-theme='dark'] app-root :is(.flow-node__geometry path, .palette-preview path) {
+  fill: #1e293b;
+  stroke: #cbd5e1;
+}
+
+html[data-theme='dark'] app-root :is(.flow-node__label, .node-label) {
+  fill: #e2e8f0;
+  color: #e2e8f0;
+}
+
+html[data-theme='dark'] app-root .relationship-multiplicity,
+html[data-theme='dark'] app-root .sd-connection .label {
+  fill: #e2e8f0;
+  stroke: #1e293b;
+}
+
+html[data-theme='dark'] app-root .sd-connection .stroke,
+html[data-theme='dark'] app-root .sd-connection .connector-arrow {
+  stroke: #cbd5e1;
+}
+
+html[data-theme='dark'] app-root .sd-icon-remove {
+  background-color: #7f1d1d;
+  color: #fee2e2;
+}
+
+html[data-theme='dark'] app-root .notice {
+  border-left-color: #fbbf24;
+  background-color: #713f12;
+  color: #fef3c7;
+}
+
+html[data-theme='dark'] app-root .bg-white {
+  background-color: #1e293b;
+}
+
+html[data-theme='dark'] app-root .bg-slate-50 {
+  background-color: #1e293b;
+}
+
+html[data-theme='dark'] app-root .bg-slate-100 {
+  background-color: #334155;
+}
+
+html[data-theme='dark'] app-root .bg-slate-200 {
+  background-color: #475569;
+}
+
+html[data-theme='dark'] app-root .bg-slate-300 {
+  background-color: #64748b;
+}
+
+html[data-theme='dark'] app-root .text-slate-900,
+html[data-theme='dark'] app-root .text-slate-800,
+html[data-theme='dark'] app-root .text-slate-700,
+html[data-theme='dark'] app-root .text-slate-600 {
+  color: #e2e8f0;
+}
+
+html[data-theme='dark'] app-root .text-slate-500,
+html[data-theme='dark'] app-root .text-slate-400 {
+  color: #94a3b8;
+}
+
+html[data-theme='dark'] app-root .border-slate-100,
+html[data-theme='dark'] app-root .border-slate-200,
+html[data-theme='dark'] app-root .border-slate-300 {
+  border-color: #475569;
+}
+
+html[data-theme='dark']
+  app-root
+  :is(.hover\:bg-slate-50:hover, .hover\:bg-slate-100:hover, .hover\:bg-white:hover) {
+  background-color: #475569;
+}
+
+html[data-theme='dark'] app-root .destination-icon {
+  background-color: #1e3a8a;
+  color: #bfdbfe;
+}
+
+html[data-theme='dark'] app-root .bg-blue-100 {
+  background-color: #1e3a8a;
+}
+
+html[data-theme='dark'] app-root .bg-blue-200 {
+  background-color: #1d4ed8;
+}
+
+html[data-theme='dark'] app-root .text-blue-700 {
+  color: #93c5fd;
+}
+
+html[data-theme='dark'] app-root .text-red-600 {
+  color: #f87171;
+}
+
+html[data-theme='dark'] app-root .bg-red-50,
+html[data-theme='dark'] app-root .bg-red-100 {
+  background-color: #7f1d1d;
+}
+
+html[data-theme='dark'] app-root .bg-red-200 {
+  background-color: #991b1b;
+}
+
+html[data-theme='dark'] app-root .text-red-900,
+html[data-theme='dark'] app-root .text-red-800,
+html[data-theme='dark'] app-root .text-red-700 {
+  color: #fecaca;
+}
+
+html[data-theme='dark'] app-root .bg-yellow-100 {
+  background-color: #713f12;
+}
+
+html[data-theme='dark'] app-root .text-yellow-900,
+html[data-theme='dark'] app-root .text-yellow-800 {
+  color: #fef08a;
+}
+
+html[data-theme='dark'] app-root .bg-green-100,
+html[data-theme='dark'] app-root .bg-emerald-100 {
+  background-color: #14532d;
+}
+
+html[data-theme='dark'] app-root .text-green-800,
+html[data-theme='dark'] app-root .text-emerald-800 {
+  color: #bbf7d0;
+}
+
+html[data-theme='dark'] app-root .bg-red-600,
+html[data-theme='dark'] app-root .bg-blue-600,
+html[data-theme='dark'] app-root .bg-green-600 {
+  color: #fff;
+}
+
+html[data-theme='dark'] app-root .bg-slate-700 {
+  background-color: #cbd5e1;
+}
+
+html[data-theme='dark'] app-root .bg-slate-900 {
+  background-color: #e2e8f0;
+}
+
+html[data-theme='dark'] app-root .text-white {
+  color: #fff;
+}

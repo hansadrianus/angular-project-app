@@ -1,1 +1,9 @@
 <router-outlet />
+<label class="theme-control">
+  <span>Theme</span>
+  <select aria-label="Theme" [value]="themeService.theme()" (change)="onThemeChange($event)">
+    <option value="system">System</option>
+    <option value="light">Light</option>
+    <option value="dark">Dark</option>
+  </select>
+</label>
