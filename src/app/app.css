@@ -1,0 +1,36 @@
+:host {
+  display: block;
+}
+
+.theme-control {
+  position: fixed;
+  right: 16px;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid #94a3b8;
+  border-radius: 8px;
+  background: #fff;
+  color: #1e293b;
+  box-shadow: 0 4px 14px rgb(15 23 42 / 18%);
+  font:
+    13px Arial,
+    sans-serif;
+}
+
+.theme-control select {
+  padding: 4px 6px;
+  border: 1px solid #64748b;
+  border-radius: 4px;
+  background: #fff;
+  color: #1e293b;
+  font: inherit;
+}
+
+.theme-control :focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}
