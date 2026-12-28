@@ -23,6 +23,33 @@ export interface PdfDraft {
   overlays: PdfOverlay[];
 }
 
+export async function movePdfPage(
+  bytes: ArrayBuffer, overlays: PdfOverlay[], from: number, to: number,
+): Promise<{ bytes: ArrayBuffer; overlays: PdfOverlay[] }> {
+  const document = await PDFDocument.load(bytes.slice(0));
+  const count = document.getPageCount();
+  if (!Number.isInteger(from) || !Number.isInteger(to) || from < 1 || from > count || to < 1 || to > count) {
+    throw new Error('Invalid page position.');
+  }
+  if (from === to) return { bytes: bytes.slice(0), overlays: overlays.map((item) => ({ ...item })) };
+  const page = document.getPage(from - 1);
+  for (const name of ['Resources', 'MediaBox', 'CropBox', 'Rotate']) {
+    const key = PDFName.of(name);
+    const value = page.node.getInheritableAttribute(key);
+    if (value) page.node.set(key, value);
+  }
+  document.removePage(from - 1);
+  document.insertPage(to - 1, page);
+  const updated = overlays.map((item) => {
+    let pageNumber = item.page;
+    if (pageNumber === from) pageNumber = to;
+    else if (from < to && pageNumber > from && pageNumber <= to) pageNumber--;
+    else if (from > to && pageNumber >= to && pageNumber < from) pageNumber++;
+    return { ...item, page: pageNumber };
+  });
+  return { bytes: new Uint8Array(await document.save()).buffer, overlays: updated };
+}
+
 export async function mergePdfs(base: ArrayBuffer, additions: ArrayBuffer[]): Promise<Uint8Array> {
   const document = await PDFDocument.load(base.slice(0));
   for (const bytes of additions) {

@@ -13,8 +13,8 @@ may invalidate existing signatures. Encrypted PDFs are not supported.
 
 PNG and JPEG images and signatures can be dragged on the page or positioned
 with the coordinate controls. Merge PDFs appends files in the order supplied by
-the file picker; add them one at a time to control the order. It preserves the
-open document's editable overlays. Form fields in
+the file picker. Navigate to a page and use the move buttons to reorder it;
+its editable overlays move with it. Form fields in
 appended PDFs are flattened, and bookmarks and other document-level features
 may not be retained. XFA forms in appended PDFs are not supported.
 
@@ -22,6 +22,8 @@ Save local draft stores one editable document and its overlays in this browser's
 local storage database; saving another draft replaces it. Clearing browser data
 removes the draft. Download creates a PDF copy; it does not save the editable
 draft. Standard PDF fonts limit added text to characters supported by Helvetica.
+Clear current PDF removes the open document and unsaved changes after confirmation,
+but leaves the saved local draft available to restore.
 
 ## ERD relationship multiplicity
 

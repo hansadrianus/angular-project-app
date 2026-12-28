@@ -1,17 +1,19 @@
 import { decodePDFRawStream, degrees, PDFArray, PDFDocument, PDFName, PDFRawStream } from 'pdf-lib';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { exportPdf, mergePdfs, type PdfOverlay } from './pdf-document';
+import { exportPdf, mergePdfs, movePdfPage, type PdfOverlay } from './pdf-document';
 import { PdfComponent } from './pdf.component';
 
 vi.mock('pdfjs-dist', () => ({
   GlobalWorkerOptions: { workerSrc: '' },
   getDocument: () => ({
     promise: Promise.resolve({
+      numPages: 2,
       getPage: (page: number) => Promise.resolve({
         getViewport: () => page === 1
           ? { width: 400, height: 500, transform: [1, 0], convertToPdfPoint: (x: number, y: number) => [x, 500 - y] }
           : { width: 500, height: 400, transform: [0, 1], convertToPdfPoint: (x: number, y: number) => [y, x] },
+        render: () => ({ promise: Promise.resolve(), cancel: () => {} }),
       }),
     }),
     destroy: () => Promise.resolve(),
@@ -95,6 +97,79 @@ describe('PDF merge', () => {
     expect(merged.getPages().map((p) => p.getWidth())).toEqual([400, 400, 200, 150]);
     expect(merged.getForm().getFields()).toHaveLength(0);
     expect(content(merged, 2)).toContain(' Do');
+  });
+
+  describe('PDF page ordering', () => {
+    it('moves pages and their overlays in both directions while retaining form fields', async () => {
+      const doc = await PDFDocument.create();
+      const first = doc.addPage([200, 300]);
+      doc.addPage([300, 400]);
+      doc.addPage([400, 500]);
+      const field = doc.getForm().createTextField('name');
+      field.setText('Jane');
+      field.addToPage(first);
+      const bytes = new Uint8Array(await doc.save()).buffer;
+      const overlays = [1, 2, 3].map((page) => ({ ...overlay(page), id: String(page) }));
+      const later = await movePdfPage(bytes, overlays, 1, 3);
+      const moved = await PDFDocument.load(later.bytes);
+      expect(moved.getPages().map((page) => page.getWidth())).toEqual([300, 400, 200]);
+      expect(moved.getForm().getTextField('name').getText()).toBe('Jane');
+      expect(later.overlays.map((item) => item.page)).toEqual([3, 1, 2]);
+      const earlier = await movePdfPage(later.bytes, later.overlays, 3, 1);
+      expect((await PDFDocument.load(earlier.bytes)).getPages().map((page) => page.getWidth())).toEqual([200, 300, 400]);
+      expect(earlier.overlays.map((item) => item.page)).toEqual([1, 2, 3]);
+      expect(overlays.map((item) => item.page)).toEqual([1, 2, 3]);
+    });
+
+    describe('PDF workspace clearing', () => {
+      it('keeps the open document on cancellation and clears it after confirmation', async () => {
+        TestBed.configureTestingModule({ imports: [PdfComponent], providers: [provideRouter([])] });
+        const componentFixture = TestBed.createComponent(PdfComponent);
+        const component = componentFixture.componentInstance;
+        componentFixture.detectChanges();
+        const input = {
+          files: [{ name: 'document.pdf', arrayBuffer: () => fixture() }],
+          value: 'document.pdf',
+        };
+        await component.upload({ target: input } as unknown as Event);
+        component.add('text');
+        const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+        vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+        await component.clear();
+        expect(component.pageCount()).toBe(2);
+        expect(component.overlays()).toHaveLength(1);
+        await component.clear();
+        expect(component.pageCount()).toBe(0);
+        expect(component.name()).toBe('');
+        expect(component.overlays()).toEqual([]);
+        expect(component.status()).toContain('saved local draft was not deleted');
+        expect(confirm).toHaveBeenCalledTimes(2);
+        confirm.mockRestore();
+        vi.restoreAllMocks();
+        componentFixture.destroy();
+      });
+    });
+
+    it('preserves inherited page attributes when a page moves between page tree branches', async () => {
+      const doc = await PDFDocument.create();
+      const first = doc.addPage([200, 300]);
+      doc.addPage([300, 400]);
+      const root = doc.catalog.Pages();
+      const parent = doc.context.obj({ Type: 'Pages', Kids: [first.ref], Count: 1, MediaBox: [0, 0, 222, 333], Rotate: 90 });
+      const parentRef = doc.context.register(parent);
+      root.Kids().set(0, parentRef);
+      parent.set(PDFName.Parent, doc.catalog.get(PDFName.of('Pages'))!);
+      first.node.setParent(parentRef);
+      first.node.delete(PDFName.MediaBox);
+      const result = await movePdfPage(new Uint8Array(await doc.save()).buffer, [], 1, 2);
+      const page = (await PDFDocument.load(result.bytes)).getPage(1);
+      expect(page.getSize()).toEqual({ width: 222, height: 333 });
+      expect(page.getRotation().angle).toBe(90);
+    });
+
+    it('rejects invalid page positions', async () => {
+      await expect(movePdfPage(await fixture(), [], 1, 3)).rejects.toThrow('Invalid page position');
+    });
   });
 
   describe('PDF overlay placement', () => {

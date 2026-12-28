@@ -1,7 +1,7 @@
 import { Component, computed, ElementRef, OnDestroy, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { getDocument, type PDFDocumentLoadingTask, type PDFDocumentProxy, type RenderTask } from 'pdfjs-dist';
-import { exportPdf, loadDraft, mergePdfs, type PdfDraft, type PdfOverlay, saveDraft } from './pdf-document';
+import { exportPdf, loadDraft, mergePdfs, movePdfPage, type PdfDraft, type PdfOverlay, saveDraft } from './pdf-document';
 
 @Component({
   selector: 'app-pdf',
@@ -12,6 +12,8 @@ import { exportPdf, loadDraft, mergePdfs, type PdfDraft, type PdfOverlay, saveDr
 export class PdfComponent implements OnDestroy {
   readonly pageCanvas = viewChild.required<ElementRef<HTMLCanvasElement>>('pageCanvas');
   readonly signatureCanvas = viewChild.required<ElementRef<HTMLCanvasElement>>('signatureCanvas');
+  readonly uploadInput = viewChild.required<ElementRef<HTMLInputElement>>('uploadInput');
+  readonly pageOrderControls = viewChild.required<ElementRef<HTMLElement>>('pageOrderControls');
   readonly name = signal('');
   readonly pageCount = signal(0);
   readonly pageNumber = signal(1);
@@ -49,6 +51,48 @@ export class PdfComponent implements OnDestroy {
       await this.open(draft);
       this.status.set('Local draft restored.');
     });
+  }
+
+  async clear(): Promise<void> {
+    if (!this.bytes || this.busy()) return;
+    if (!window.confirm('Clear the current PDF and unsaved changes? Your saved local draft will remain.')) return;
+    await this.run(async () => {
+      this.renderVersion++;
+      this.renderTask?.cancel();
+      this.renderTask = null;
+      const task = this.loadingTask;
+      this.loadingTask = null;
+      this.pdf = null;
+      this.bytes = null;
+      this.name.set('');
+      this.pageCount.set(0);
+      this.pageNumber.set(1);
+      this.overlays.set([]);
+      this.selectedId.set('');
+      this.drag = null;
+      this.drawing = false;
+      this.clearDrawing();
+      const canvas = this.pageCanvas().nativeElement;
+      canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
+      await task?.destroy();
+      this.status.set('PDF cleared. Your saved local draft was not deleted.');
+    });
+    this.uploadInput().nativeElement.focus();
+  }
+
+  async movePage(offset: -1 | 1): Promise<void> {
+    if (!this.bytes || this.busy()) return;
+    const from = this.pageNumber();
+    const to = from + offset;
+    if (to < 1 || to > this.pageCount()) return;
+    await this.run(async () => {
+      const result = await movePdfPage(this.bytes!, this.overlays(), from, to);
+      const selectedId = this.selectedId();
+      await this.open({ name: this.name(), ...result }, to);
+      this.selectedId.set(selectedId);
+      this.status.set(`Page moved to position ${to} of ${this.pageCount()}. Save the draft or download to keep the new order.`);
+    });
+    this.pageOrderControls().nativeElement.focus();
   }
 
   async merge(event: Event): Promise<void> {

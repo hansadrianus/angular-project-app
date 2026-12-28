@@ -6,13 +6,14 @@
   <p>Documents stay on this device. Upload and merge PDFs, add text, images or a visual signature, and download a copy.</p>
   <p class="notice"><strong>Important:</strong> Covered text remains in the PDF and can be recovered. This is not redaction. Signatures are visual, not digital certificates; editing may invalidate existing digital signatures.</p>
   <div class="toolbar">
-    <label class="upload">Upload PDF <input type="file" accept=".pdf,application/pdf" [disabled]="busy()" (change)="upload($event)"></label>
+    <label class="upload">Upload PDF <input #uploadInput type="file" accept=".pdf,application/pdf" [disabled]="busy()" (change)="upload($event)"></label>
     <label class="upload" [class.disabled]="!pageCount() || busy()">Merge PDFs <input type="file" accept=".pdf,application/pdf" multiple [disabled]="!pageCount() || busy()" (change)="merge($event)"></label>
     <button type="button" [disabled]="busy()" (click)="restore()">Restore local draft</button>
     <button type="button" [disabled]="!pageCount() || busy()" (click)="save()">Save local draft</button>
     <button type="button" [disabled]="!pageCount() || busy()" (click)="download()">Download PDF</button>
+    <button type="button" [disabled]="!pageCount() || busy()" (click)="clear()">Clear current PDF</button>
   </div>
-  <p class="draft-note">Merged files are appended in the order provided by your file picker; add them one at a time to control the order. Form fields in appended files are flattened; bookmarks and other document-level features may not be retained.</p>
+  <p class="draft-note">Merged files are appended in the order provided by your file picker; use the page move buttons to change their order. Form fields in appended files are flattened; bookmarks and other document-level features may not be retained.</p>
   <p class="draft-note">One local draft is kept in this browser; saving replaces the previous draft. Downloaded PDFs cannot be reopened as editable drafts.</p>
   <p class="feedback" role="status" aria-live="polite">{{ status() }}</p>
   @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
@@ -71,6 +72,10 @@
         <button type="button" [disabled]="pageNumber() <= 1 || busy()" (click)="changePage(-1)">Previous page</button>
         <span>{{ name() || 'No PDF selected' }} @if (pageCount()) { — Page {{ pageNumber() }} of {{ pageCount() }} }</span>
         <button type="button" [disabled]="pageNumber() >= pageCount() || busy()" (click)="changePage(1)">Next page</button>
+      </div>
+      <div #pageOrderControls class="page-controls" role="group" aria-label="Reorder current page" tabindex="-1">
+        <button type="button" [disabled]="pageNumber() <= 1 || busy()" (click)="movePage(-1)">Move page earlier</button>
+        <button type="button" [disabled]="pageCount() === 0 || pageNumber() >= pageCount() || busy()" (click)="movePage(1)">Move page later</button>
       </div>
       <div class="page-scroll">
         <div class="page" [hidden]="!pageCount()" (click)="place($event)">
