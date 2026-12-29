@@ -72,6 +72,12 @@ ng build
 
 This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
 
+## GitHub Pages deployment
+
+In the repository's **Settings → Pages**, enable Pages and select **GitHub Actions**
+as the build and deployment source. Pushes to `master` build and deploy the app;
+the build runs even if Pages has not been configured, but deployment requires it.
+
 ## Running unit tests
 
 To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
