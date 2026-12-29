@@ -74,10 +74,10 @@ interface DepArrow {
           <div class="flex h-[22px] border-b border-slate-300 bg-slate-200">
             @for (m of monthGroups(); track m.label) {
               <div
-                class="text-center py-0.5 px-2 border-r border-slate-300 text-[11px] font-bold text-slate-700 truncate"
+                class="shrink-0 border-r border-slate-300 text-[11px] font-bold text-slate-700"
                 [style.width.px]="m.width"
               >
-                {{ m.label }}
+                <span class="sticky left-0 inline-block px-2 py-0.5 bg-slate-200">{{ m.label }}</span>
               </div>
             }
           </div>
@@ -308,7 +308,7 @@ interface DepArrow {
         @let fullDate = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
 
         <div
-          class="fixed z-50 bg-white border border-slate-300 rounded-lg shadow-xl p-3 w-[270px] text-xs"
+          class="day-popover fixed z-50 bg-white border border-slate-300 rounded-lg shadow-xl p-3 w-[270px] text-xs"
           [style.left.px]="p.x"
           [style.top.px]="p.y"
           (click)="$event.stopPropagation()"
@@ -738,6 +738,7 @@ export class GanttComponent {
   // --- Bar drag & resize ---
 
   onBarPointerDown(e: PointerEvent, t: Task): void {
+    if (e.button !== 0) return;
     if (this.store.linkMode()) {
       this.store.handleLinkTask(t.uid);
       return;
@@ -753,10 +754,12 @@ export class GanttComponent {
       dur0: t.dur,
       moved: false
     });
+    (e.currentTarget as Element).setPointerCapture(e.pointerId);
     e.preventDefault();
   }
 
   onResizePointerDown(e: PointerEvent, t: Task, mode: 'l' | 'r'): void {
+    if (e.button !== 0) return;
     e.stopPropagation();
     if (!t.start) return;
 
@@ -768,6 +771,7 @@ export class GanttComponent {
       dur0: t.dur,
       moved: false
     });
+    (e.currentTarget as Element).setPointerCapture(e.pointerId);
     e.preventDefault();
   }
 

@@ -49,13 +49,13 @@ ui5-button:focus-visible,a:focus-visible,ui5-input:focus-visible,ui5-select:focu
 .sd-node{-webkit-touch-callout:none}
 @media(max-width:700px){
   .sd-header{flex-wrap:wrap;gap:4px;padding:6px 8px}
-  .sd-actions{width:100%;overflow-x:auto}
+  .sd-actions{width:100%;flex-wrap:wrap}
   .sd-actions ui5-button{flex:none}
   .sd-status{flex-basis:100%;text-align:left}
   .sd-status:empty{display:none}
   .sd-workspace{flex-direction:column-reverse}
   .sd-palette{width:auto;max-height:38%;padding:6px;border-right:0;border-top:1px solid #cbd5e1}
-  .sd-palette h2,.sd-palette>.sd-help:not(:last-child){display:none}
+  .sd-palette h2{display:none}
   .sd-search span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .sd-import-icons{margin-top:4px}
   .sd-palette h3{margin:6px 4px 2px}

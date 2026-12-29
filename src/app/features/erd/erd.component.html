@@ -27,7 +27,7 @@
       (keydown)="onCanvasKeydown($event)"
       (pointermove)="onCanvasPointerMove($event)"
     >
-      <div class="canvas-hint">Right-click or long-press to create entities or manage the diagram. Drag nodes to arrange them, drag an entity edge to create a relationship<span class="hint-extra">, or click a relationship to highlight it. Drag near either end to adjust its side. Use Add relationship to change multiplicities</span>.</div>
+      <div class="canvas-hint">Drag entities to move them or drag an edge to connect. Long-press an entity or field for edit, copy and delete options<span class="hint-extra">. Select a relationship and drag near either end to adjust its side. Use Add relationship to change multiplicities</span>.</div>
       <svg
         class="relationships"
         aria-label="Entity relationships"
@@ -85,7 +85,7 @@
             class="canvas-node"
             role="group"
             tabindex="0"
-            [attr.aria-label]="'Entity: ' + entity.name + '. Drag an edge to create a relationship. Double-click to edit.'"
+            [attr.aria-label]="'Entity: ' + entity.name + '. Drag an edge to create a relationship. Double-click or long-press to edit.'"
             [attr.data-entity-id]="entity.id"
             [style.left.px]="entity.position.x"
             [style.top.px]="entity.position.y"

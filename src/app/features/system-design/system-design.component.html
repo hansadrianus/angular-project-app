@@ -40,7 +40,7 @@
         <ui5-input type="Search" [value]="search()" (input)="onSearch($event)" placeholder="e.g. SQL" />
       </label>
       <ui5-button  class="sd-import-icons" (click)="triggerIconImport()">Import icons…</ui5-button>
-      <p class="sd-help">Drag an icon onto the canvas, or press it to add.</p>
+      <p class="sd-help">Tap an icon to add it. Swipe each row sideways and scroll the library for more icons.</p>
       @for (group of groups(); track group.category) {
         <h3>{{ group.category === 'Custom' ? 'Custom' : 'Azure · ' + group.category }}</h3>
         <ul class="sd-icon-list">
@@ -82,11 +82,10 @@
       (dragover)="onDragOver($event)"
       (drop)="onDrop($event)"
     >
-      @if (nodes().length === 0) {
-        <p class="sd-hint">Tap or drag icons to start designing. Right-click or long-press components to edit.</p>
-      }
       @if (connectFrom()) {
         <p class="sd-hint sd-hint--active">Select a target component to connect. Esc to cancel.</p>
+      } @else {
+        <p class="sd-hint">Drag components to move them. Right-click or long-press components and connections to edit, connect or delete.</p>
       }
       <svg
         #surface

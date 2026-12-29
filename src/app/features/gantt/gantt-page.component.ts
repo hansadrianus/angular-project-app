@@ -38,11 +38,13 @@ export class GanttPageComponent {
   private changeDetector = inject(ChangeDetectorRef);
 
   readonly ganttRef = viewChild<GanttComponent>('ganttComp');
+  readonly taskGrid = viewChild<TaskGridComponent>('taskGrid');
   readonly importFileInput = viewChild<ElementRef<HTMLInputElement>>('importFileInput');
 
   readonly isGanttImageExporting = signal(false);
   readonly isExcelExporting = signal(false);
   readonly mobileView = signal<'tasks' | 'timeline'>('tasks');
+  readonly mobileActionsOpen = signal(false);
   readonly mobileViews = [
     { id: 'tasks', label: 'Tasks' },
     { id: 'timeline', label: 'Timeline' },
@@ -74,6 +76,11 @@ export class GanttPageComponent {
 
   onOutdent(): void {
     this.store.outdent();
+  }
+
+  onMoveTask(direction: -1 | 1): void {
+    const uid = this.store.selectedUid();
+    if (uid !== null) this.taskGrid()?.moveTask(uid, direction);
   }
 
   onUndo(): void {

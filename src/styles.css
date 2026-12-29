@@ -17,6 +17,23 @@ body {
   background: #f1f5f9;
 }
 
+/* Date editor may spill over neighbouring cells so the value and calendar icon stay visible. */
+.cell-date-picker {
+  position: relative;
+  z-index: 20;
+  display: block;
+  width: 140px;
+  height: 26px;
+  margin-top: -5px;
+}
+
+.palette-items { display: contents; }
+.palette-mobile-hint { display: none; }
+@media (max-width: 700px) {
+  .palette-items { display: flex; gap: 4px; overflow-x: auto; }
+  .palette-mobile-hint { display: block; margin: 0 4px 4px; color: #334155; font-size: 12px; }
+}
+
 html[data-theme='dark'] body {
   background: #0f172a;
 }
@@ -104,6 +121,7 @@ html[data-theme='dark']
     .destination-card p,
     .operation-status,
     .shape-palette h3,
+    .palette-mobile-hint,
     .sd-palette h3,
     .sd-help,
     .sd-search,

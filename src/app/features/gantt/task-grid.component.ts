@@ -146,16 +146,21 @@ interface ColumnResizeState {
             </div>
 
             <!-- Plan Start -->
-            <div role="cell" class="min-w-0 overflow-hidden whitespace-nowrap p-1.5" (click)="!isSum && startEdit(t, 'start')">
+            <div role="cell" class="min-w-0 whitespace-nowrap p-1.5" [class.overflow-hidden]="!isEditing(t.uid, 'start')" (click)="!isSum && startEdit(t, 'start')">
               @if (isEditing(t.uid, 'start')) {
                 <ui5-date-picker
                   #startInputEl
                   value-format="yyyy-MM-dd"
+                  display-format="yyyy-MM-dd"
+                  accessible-name="Plan start date"
+                  data-ui5-compact-size
+                  open
                   [value]="editing()?.value"
+                  (change)="commitEdit(t, $any(startInputEl).value)"
                   (blur)="commitEdit(t, $any(startInputEl).value)"
                   (keydown.enter)="commitEdit(t, $any(startInputEl).value)"
                   (keydown.escape)="cancelEdit()"
-                  class="w-full h-[22px] px-0.5 text-xs border border-blue-500 rounded outline-none bg-white"
+                  class="cell-date-picker"
                   (click)="$event.stopPropagation()"
                 ></ui5-date-picker>
               } @else {
@@ -169,16 +174,21 @@ interface ColumnResizeState {
             </div>
 
             <!-- Actual Start -->
-            <div role="cell" class="min-w-0 overflow-hidden whitespace-nowrap p-1.5" (click)="!isSum && startEdit(t, 'actualStart')">
+            <div role="cell" class="min-w-0 whitespace-nowrap p-1.5" [class.overflow-hidden]="!isEditing(t.uid, 'actualStart')" (click)="!isSum && startEdit(t, 'actualStart')">
               @if (isEditing(t.uid, 'actualStart')) {
                 <ui5-date-picker
                   #actStartInput
                   value-format="yyyy-MM-dd"
+                  display-format="yyyy-MM-dd"
+                  accessible-name="Actual start date"
+                  data-ui5-compact-size
+                  open
                   [value]="editing()?.value"
+                  (change)="commitEdit(t, $any(actStartInput).value)"
                   (blur)="commitEdit(t, $any(actStartInput).value)"
                   (keydown.enter)="commitEdit(t, $any(actStartInput).value)"
                   (keydown.escape)="cancelEdit()"
-                  class="w-full h-[22px] px-0.5 text-xs border border-blue-500 rounded outline-none bg-white"
+                  class="cell-date-picker"
                   (click)="$event.stopPropagation()"
                 ></ui5-date-picker>
               } @else {
@@ -187,16 +197,21 @@ interface ColumnResizeState {
             </div>
 
             <!-- Actual End -->
-            <div role="cell" class="min-w-0 overflow-hidden whitespace-nowrap p-1.5" (click)="!isSum && startEdit(t, 'actualEnd')">
+            <div role="cell" class="min-w-0 whitespace-nowrap p-1.5" [class.overflow-hidden]="!isEditing(t.uid, 'actualEnd')" (click)="!isSum && startEdit(t, 'actualEnd')">
               @if (isEditing(t.uid, 'actualEnd')) {
                 <ui5-date-picker
                   #actEndInput
                   value-format="yyyy-MM-dd"
+                  display-format="yyyy-MM-dd"
+                  accessible-name="Actual end date"
+                  data-ui5-compact-size
+                  open
                   [value]="editing()?.value"
+                  (change)="commitEdit(t, $any(actEndInput).value)"
                   (blur)="commitEdit(t, $any(actEndInput).value)"
                   (keydown.enter)="commitEdit(t, $any(actEndInput).value)"
                   (keydown.escape)="cancelEdit()"
-                  class="w-full h-[22px] px-0.5 text-xs border border-blue-500 rounded outline-none bg-white"
+                  class="cell-date-picker"
                   (click)="$event.stopPropagation()"
                 ></ui5-date-picker>
               } @else {
@@ -460,6 +475,10 @@ export class TaskGridComponent {
     }
 
     event.preventDefault();
+    this.moveTask(uid, event.key === 'ArrowUp' ? -1 : 1);
+  }
+
+  moveTask(uid: number, direction: -1 | 1): void {
     const tasks = this.allScheduledTasks();
     const sourceIndex = tasks.findIndex((task) => task.uid === uid);
     if (sourceIndex < 0) return;
@@ -471,9 +490,9 @@ export class TaskGridComponent {
         this.getParentUid(tasks, index) === parentUid
     );
     const siblingIndex = siblings.findIndex((task) => task.uid === uid);
-    const target = siblings[siblingIndex + (event.key === 'ArrowUp' ? -1 : 1)];
+    const target = siblings[siblingIndex + direction];
     if (target) {
-      this.store.reorderTasks(uid, target.uid, event.key === 'ArrowUp' ? 'before' : 'after');
+      this.store.reorderTasks(uid, target.uid, direction === -1 ? 'before' : 'after');
     }
   }
 

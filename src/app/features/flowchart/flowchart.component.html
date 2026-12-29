@@ -12,19 +12,21 @@
       </ui5-button>
     </div>
     <p class="operation-status" role="status" aria-live="polite">{{ operationStatus() }}</p>
-    <ui5-input
+    <input
       #importInput
       data-flowchart-import
       type="file"
       accept=".json,application/json"
       hidden
       (change)="onImport($event)"
-    ></ui5-input>
+    />
   </header>
 
   <main class="flowchart-workspace">
     <aside class="shape-palette" aria-label="Flowchart symbol palette">
       <h2>Shapes</h2>
+      <p class="palette-mobile-hint">Shapes and swimlanes: swipe sideways to see all.</p>
+      <div class="palette-items">
       <h3>Flowchart</h3>
       @for (shape of shapes; track shape.type) {
         <button
@@ -67,6 +69,7 @@
           <span>{{ shape.label }}</span>
         </button>
       }
+      </div>
     </aside>
 
     <section
@@ -136,7 +139,7 @@
                   <ui5-button
 
                     class="lane-label"
-                    [attr.aria-label]="lane.label + ' swimlane; right-click to edit'"
+                    [attr.aria-label]="lane.label + ' swimlane; right-click or long-press for options'"
                     (contextmenu)="onLaneContextMenu($event, lane.id)"
                   >
                     {{ lane.label }}
@@ -149,7 +152,7 @@
               class="swimlane-header"
               data-swimlane-drag-handle
               [attr.aria-label]="
-                'Move ' + swimlane.orientation + ' swimlane. Right-click for options.'
+                'Move ' + swimlane.orientation + ' swimlane. Right-click or long-press for options.'
               "
               tabindex="0"
               (pointerdown)="onSwimlanePointerDown($event, swimlane)"

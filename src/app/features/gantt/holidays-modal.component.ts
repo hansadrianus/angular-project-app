@@ -25,7 +25,7 @@ import { fmtY, s2d } from '../../utils/date-utils';
           </div>
           <ui5-button
 
-            class="px-2.5 py-1 border border-slate-300 rounded-md text-xs font-semibold hover:bg-slate-50 text-slate-600"
+            class="shrink-0"
             (click)="close()"
           >
             ✕ Close
@@ -58,29 +58,11 @@ import { fmtY, s2d } from '../../utils/date-utils';
               </label>
             }
           </div>
-          <div class="flex items-center gap-1.5 text-[11px] text-slate-500 pt-1">
+          <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 pt-1">
             <span>Presets:</span>
-            <ui5-button
-
-              class="px-2 py-0.5 border border-slate-300 rounded hover:bg-white bg-slate-100 text-slate-700 font-medium"
-              (click)="setPreset([0, 6])"
-            >
-              Sat & Sun
-            </ui5-button>
-            <ui5-button
-
-              class="px-2 py-0.5 border border-slate-300 rounded hover:bg-white bg-slate-100 text-slate-700 font-medium"
-              (click)="setPreset([5, 6])"
-            >
-              Fri & Sat
-            </ui5-button>
-            <ui5-button
-
-              class="px-2 py-0.5 border border-slate-300 rounded hover:bg-white bg-slate-100 text-slate-700 font-medium"
-              (click)="setPreset([0])"
-            >
-              Sun only
-            </ui5-button>
+            <ui5-button (click)="setPreset([0, 6])">Sat & Sun</ui5-button>
+            <ui5-button (click)="setPreset([5, 6])">Fri & Sat</ui5-button>
+            <ui5-button (click)="setPreset([0])">Sun only</ui5-button>
           </div>
         </div>
 
@@ -113,21 +95,25 @@ import { fmtY, s2d } from '../../utils/date-utils';
           </div>
 
           <!-- Add Holiday Form -->
-          <div class="flex gap-2 pt-2 border-t border-slate-100">
+          <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
             <ui5-date-picker
               #addDate
               value-format="yyyy-MM-dd"
-              class="h-[30px] px-2 text-xs border border-slate-300 rounded w-[130px] outline-none"
+              display-format="yyyy-MM-dd"
+              placeholder="Pick a date"
+              accessible-name="Holiday date"
+              class="w-full sm:w-[160px]"
             ></ui5-date-picker>
             <ui5-input
               #addName
               type="Text"
-              placeholder="Holiday name (e.g. Labor Day)"
-              class="h-[30px] px-2 text-xs border border-slate-300 rounded flex-1 outline-none"
-            />
+              accessible-name="Holiday name"
+              placeholder="Holiday name"
+              class="w-full sm:w-auto sm:flex-1"
+            ></ui5-input>
             <ui5-button
-
-              class="h-[30px] px-3 bg-blue-600 hover:bg-blue-700 text-white rounded text-xs font-semibold whitespace-nowrap"
+              design="Emphasized"
+              class="w-full sm:w-auto"
               (click)="addHoliday($any(addDate).value, $any(addName).value); $any(addDate).value = ''; $any(addName).value = ''"
             >
               + Add Holiday

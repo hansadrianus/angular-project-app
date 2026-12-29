@@ -173,6 +173,30 @@ describe('PDF merge', () => {
   });
 
   describe('PDF overlay placement', () => {
+    it('switches between preview and editing tools without losing the selected item', () => {
+      TestBed.configureTestingModule({ imports: [PdfComponent], providers: [provideRouter([])] });
+      const fixture = TestBed.createComponent(PdfComponent);
+      const component = fixture.componentInstance;
+      component.pageCount.set(1);
+      fixture.detectChanges();
+
+      const buttons = fixture.nativeElement.querySelectorAll('.mobile-panels button') as NodeListOf<HTMLButtonElement>;
+      buttons[1].click();
+      component.add('text');
+      const selectedId = component.selectedId();
+      fixture.detectChanges();
+      expect(buttons[1].getAttribute('aria-pressed')).toBe('true');
+      expect(fixture.nativeElement.querySelector('.workspace').classList.contains('show-tools')).toBe(true);
+
+      buttons[0].click();
+      fixture.detectChanges();
+      expect(buttons[0].getAttribute('aria-pressed')).toBe('true');
+      expect(fixture.nativeElement.querySelector('.workspace').classList.contains('show-tools')).toBe(false);
+      expect(component.selectedId()).toBe(selectedId);
+      expect(fixture.nativeElement.querySelector('.overlay')).toBeTruthy();
+      fixture.destroy();
+    });
+
     it('drags an item relative to the page and clamps it to the page bounds', () => {
       TestBed.configureTestingModule({ imports: [PdfComponent], providers: [provideRouter([])] });
       const fixture = TestBed.createComponent(PdfComponent);

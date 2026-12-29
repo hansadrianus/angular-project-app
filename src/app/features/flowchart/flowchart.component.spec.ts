@@ -255,6 +255,8 @@ describe('FlowchartComponent', () => {
     const input = fixture.nativeElement.querySelector(
       '[data-flowchart-import]',
     ) as HTMLInputElement;
+    expect(input.tagName).toBe('INPUT');
+    expect(input.type).toBe('file');
     const openPicker = vi.spyOn(input, 'click');
 
     (fixture.nativeElement.querySelector('[data-trigger-import]') as HTMLButtonElement).click();

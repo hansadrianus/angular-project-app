@@ -42,7 +42,7 @@ ui5-input, ui5-select { min-width:0; }
 .editable-field { padding:8px 0; border-top:1px solid #e2e8f0; }
 @media (max-width: 800px) {
   .erd-header { flex-direction:column; align-items:stretch; gap:6px; height:auto; padding:6px 8px; }
-  .erd-actions { overflow-x:auto; }
+  .erd-actions { flex-wrap:wrap; }
   .erd-actions ui5-button { flex:none; }
   .canvas { min-height:0; }
   .canvas-hint { width:auto; max-width:calc(100vw - 24px); }

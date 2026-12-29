@@ -18,10 +18,14 @@
   <p class="feedback" role="status" aria-live="polite">{{ status() }}</p>
   @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
 
-  <div class="workspace">
+  <div class="mobile-panels" role="group" aria-label="PDF workspace panel">
+    <button type="button" [attr.aria-pressed]="mobilePanel() === 'preview'" (click)="mobilePanel.set('preview')">Preview</button>
+    <button type="button" [attr.aria-pressed]="mobilePanel() === 'tools'" (click)="mobilePanel.set('tools')">Editing tools</button>
+  </div>
+  <div class="workspace" [class.show-tools]="mobilePanel() === 'tools'">
     <aside aria-label="PDF editing tools">
       <h2>Editing tools</h2>
-      <p>Drag an item or click the page to position it. Coordinates also work with a keyboard. Text uses Helvetica and supports Western characters only.</p>
+      <p>Drag an item or tap the page to position it. Coordinates also work with a keyboard. Text uses Helvetica and supports Western characters only.</p>
       <div class="tool-buttons">
         <ui5-button  [disabled]="!pageCount() || busy()" (click)="add('text')">Add text</ui5-button>
         <ui5-button  [disabled]="!pageCount() || busy()" (click)="add('signature')">Add typed signature</ui5-button>
@@ -81,7 +85,7 @@
         <div class="page" [hidden]="!pageCount()" (click)="place($event)">
           <canvas #pageCanvas aria-label="PDF page preview"></canvas>
           @for (item of pageOverlays(); track item.id) {
-            <ui5-button  class="overlay" [class.active]="item.id === selectedId()"
+            <button type="button" class="overlay" [class.active]="item.id === selectedId()"
               [style.left.%]="item.x" [style.top.%]="item.y" [style.width.%]="item.width"
               [style.height.px]="item.kind === 'drawing' || item.kind === 'image' ? null : item.fontSize * 1.3 * previewScale()"
               [style.aspect-ratio]="item.kind === 'drawing' ? '10 / 3' : item.kind === 'image' ? item.imageAspectRatio : null"
@@ -93,7 +97,7 @@
               (pointerup)="stopDrag($event)" (pointercancel)="stopDrag($event)" (lostpointercapture)="stopDrag($event)"
               (click)="$event.stopPropagation(); selectedId.set(item.id)">
               @if (item.kind === 'drawing' || item.kind === 'image') { <img [src]="item.image" alt="" draggable="false"> } @else { {{ item.text }} }
-            </ui5-button>
+            </button>
           }
         </div>
       </div>

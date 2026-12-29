@@ -332,6 +332,42 @@ describe('App', () => {
     fixture.destroy();
   });
 
+  it('discloses all Gantt actions through the mobile actions button', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const toggle = root.querySelector<HTMLButtonElement>('[aria-controls="gantt-actions"]')!;
+    const actions = root.querySelector<HTMLElement>('#gantt-actions')!;
+
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(actions.classList.contains('max-md:hidden')).toBe(true);
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(actions.classList.contains('max-md:hidden')).toBe(false);
+    expect(actions.textContent).toContain('Export to Excel');
+    toggle.click();
+    fixture.detectChanges();
+    expect(actions.classList.contains('max-md:hidden')).toBe(true);
+    fixture.destroy();
+  });
+
+  it('offers calendar management directly in the mobile timeline', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const timeline = Array.from(root.querySelectorAll('button'))
+      .find((button) => button.textContent?.trim() === 'Timeline')!;
+    timeline.click();
+    fixture.detectChanges();
+    const calendar = Array.from(root.querySelectorAll('ui5-button'))
+      .find((button) => button.textContent?.includes('Calendar: holidays')) as HTMLElement;
+    expect(calendar).toBeTruthy();
+    calendar.click();
+    expect(TestBed.inject(ProjectStoreService).showHolidaysModal()).toBe(true);
+    fixture.destroy();
+  });
+
   it('expands and collapses a summary with an accessible keyboard-operable control', () => {
     const fixture = TestBed.createComponent(App);
     const store = TestBed.inject(ProjectStoreService);
