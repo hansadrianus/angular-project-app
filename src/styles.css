@@ -4,6 +4,7 @@
 
 html {
   color-scheme: light;
+  --sapFontFamily: Arial, sans-serif;
 }
 
 html[data-theme='dark'] {
@@ -21,7 +22,7 @@ html[data-theme='dark'] body {
 }
 
 html[data-theme='dark'] app-root .theme-control,
-html[data-theme='dark'] app-root .theme-control select {
+html[data-theme='dark'] app-root .theme-control ui5-select {
   border-color: #64748b;
   background: #1e293b;
   color: #e2e8f0;
@@ -85,7 +86,7 @@ html[data-theme='dark']
     .sd-hint,
     .flowchart-swimlane,
     .flowchart-lane,
-    .sd-dialog-actions button,
+    .sd-dialog-actions ui5-button,
     .relationship-list-item,
     .node-field,
     .editable-field
@@ -124,14 +125,15 @@ html[data-theme='dark'] app-root :is(.brand-link, .landing-brand, .home, .destin
 html[data-theme='dark']
   app-root
   :is(
-    button,
-    input,
-    select,
-    textarea,
+    ui5-button,
+    ui5-input,
+    ui5-select,
+    ui5-checkbox,
+    ui5-date-picker,
     .palette-shape,
     .sd-icon,
-    .flow-context-menu button,
-    .sd-menu button
+    .flow-context-menu ui5-button,
+    .sd-menu ui5-button
   ) {
   border-color: #64748b;
   background-color: #1e293b;
@@ -145,17 +147,17 @@ html[data-theme='dark'] app-root :is(.palette-shape, .sd-icon) {
 html[data-theme='dark']
   app-root
   :is(
-    button:hover,
+    ui5-button:hover,
     .palette-shape:hover,
     .sd-icon:hover,
-    .flow-context-menu button:hover,
-    .sd-menu button:hover
+    .flow-context-menu ui5-button:hover,
+    .sd-menu ui5-button:hover
   ) {
   background-color: #334155;
 }
 
 html[data-theme='dark'] app-root .primary,
-html[data-theme='dark'] app-root .node-label-editor button,
+html[data-theme='dark'] app-root .node-label-editor ui5-button,
 html[data-theme='dark'] app-root .sd-dialog-actions .primary {
   border-color: #2563eb;
   background-color: #2563eb;

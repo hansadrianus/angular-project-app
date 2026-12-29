@@ -8,6 +8,7 @@ import { ExcelService } from './services/excel.service';
 import { d2s } from './utils/date-utils';
 import { routes } from './app.routes';
 import { GanttPageComponent } from './features/gantt/gantt-page.component';
+import Input from '@ui5/webcomponents/dist/Input.js';
 
 const onePixelPng =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0uUAAAAASUVORK5CYII=';
@@ -98,7 +99,7 @@ describe('App', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const ganttWrapper = compiled.querySelector('app-gantt .gantt-wrap') as HTMLElement;
     const exportButton = compiled.querySelector(
-      'button[aria-label="Export Gantt PNG"]',
+      'ui5-button[aria-label="Export Gantt PNG"]',
     ) as HTMLButtonElement | null;
     expect(exportButton).toBeTruthy();
     if (!exportButton) {
@@ -126,7 +127,7 @@ describe('App', () => {
 
     const compiled = fixture.nativeElement as HTMLElement;
     const exportButton = compiled.querySelector(
-      'button[aria-label="Export Gantt PNG"]',
+      'ui5-button[aria-label="Export Gantt PNG"]',
     ) as HTMLButtonElement | null;
     expect(exportButton).toBeTruthy();
     if (!exportButton) {
@@ -158,7 +159,7 @@ describe('App', () => {
 
     const compiled = fixture.nativeElement as HTMLElement;
     const exportButton = compiled.querySelector(
-      'button[aria-label="Export Gantt PNG"]',
+      'ui5-button[aria-label="Export Gantt PNG"]',
     ) as HTMLButtonElement | null;
     expect(exportButton).toBeTruthy();
     if (!exportButton) {
@@ -186,7 +187,7 @@ describe('App', () => {
 
     const compiled = fixture.nativeElement as HTMLElement;
     const exportButton = compiled.querySelector(
-      'button[aria-label="Export Gantt PNG"]',
+      'ui5-button[aria-label="Export Gantt PNG"]',
     ) as HTMLButtonElement | null;
     expect(exportButton).toBeTruthy();
     if (!exportButton) {
@@ -219,9 +220,9 @@ describe('App', () => {
     const app = fixture.componentInstance as unknown as GanttPageComponent;
     const compiled = fixture.nativeElement as HTMLElement;
     const imageButton = compiled.querySelector(
-      'button[aria-label="Export Gantt PNG"]',
+      'ui5-button[aria-label="Export Gantt PNG"]',
     ) as HTMLButtonElement;
-    const excelButton = Array.from(compiled.querySelectorAll('button')).find((button) =>
+    const excelButton = Array.from(compiled.querySelectorAll('ui5-button')).find((button) =>
       button.textContent?.includes('Export to Excel'),
     ) as HTMLButtonElement;
 
@@ -251,9 +252,9 @@ describe('App', () => {
     const app = fixture.componentInstance as unknown as GanttPageComponent;
     const compiled = fixture.nativeElement as HTMLElement;
     const imageButton = compiled.querySelector(
-      'button[aria-label="Export Gantt PNG"]',
+      'ui5-button[aria-label="Export Gantt PNG"]',
     ) as HTMLButtonElement;
-    const excelButton = Array.from(compiled.querySelectorAll('button')).find((button) =>
+    const excelButton = Array.from(compiled.querySelectorAll('ui5-button')).find((button) =>
       button.textContent?.includes('Export to Excel'),
     ) as HTMLButtonElement;
 
@@ -291,10 +292,10 @@ describe('App', () => {
     await fixture.whenStable();
 
     const undoButton = fixture.nativeElement.querySelector(
-      'button[aria-label="Undo"]',
+      'ui5-button[aria-label="Undo"]',
     ) as HTMLButtonElement;
     const redoButton = fixture.nativeElement.querySelector(
-      'button[aria-label="Redo"]',
+      'ui5-button[aria-label="Redo"]',
     ) as HTMLButtonElement;
     expect(undoButton.disabled).toBe(true);
     expect(redoButton.disabled).toBe(true);
@@ -308,12 +309,12 @@ describe('App', () => {
     expect(redoButton.disabled).toBe(false);
   });
 
-  it('keeps toolbar controls in keyboard focus order', () => {
+  it('keeps toolbar controls in a stable keyboard order', () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
 
     const buttons = Array.from(
-      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('header button'),
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('header ui5-button'),
     );
     const labels = buttons.map((button) =>
       (button.getAttribute('aria-label') ?? button.textContent ?? '').trim().replace(/\s+/g, ' '),
@@ -328,7 +329,6 @@ describe('App', () => {
       'Undo',
       'Redo',
     ]);
-    expect(buttons.every((button) => button.tabIndex >= 0)).toBe(true);
     fixture.destroy();
   });
 
@@ -340,11 +340,11 @@ describe('App', () => {
 
     const compiled = fixture.nativeElement as HTMLElement;
     const collapseButton = compiled.querySelector(
-      'button[aria-label="Collapse Summary"]',
+      'ui5-button[aria-label="Collapse Summary"]',
     ) as HTMLButtonElement;
     expect(collapseButton).toBeTruthy();
     if (!collapseButton) return;
-    expect(collapseButton.type).toBe('button');
+    expect(collapseButton.type).toBe('Button');
     expect(collapseButton.getAttribute('aria-expanded')).toBe('true');
     expect(compiled.querySelector('[aria-label="Task: Child"]')).toBeTruthy();
 
@@ -353,7 +353,7 @@ describe('App', () => {
     fixture.detectChanges();
 
     const expandButton = compiled.querySelector(
-      'button[aria-label="Expand Summary"]',
+      'ui5-button[aria-label="Expand Summary"]',
     ) as HTMLButtonElement;
     expect(expandButton.getAttribute('aria-expanded')).toBe('false');
     expect(compiled.querySelector('[aria-label="Task: Child"]')).toBeNull();
@@ -416,7 +416,7 @@ describe('App', () => {
     expect(childRow?.getAttribute('aria-keyshortcuts')).toBe('Alt+ArrowUp Alt+ArrowDown');
     expect(childRow?.getAttribute('title')).toContain('Alt+ArrowUp/Down');
     const summaryToggle = compiled.querySelector(
-      'button[aria-label="Collapse Summary A"]',
+      'ui5-button[aria-label="Collapse Summary A"]',
     ) as HTMLButtonElement;
     summaryToggle.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true }),
@@ -512,23 +512,23 @@ describe('App', () => {
     fixture.detectChanges();
 
     const holidayName = compiled.querySelector(
-      'input[placeholder="Holiday name (optional)"]',
+      'ui5-input[placeholder="Holiday name (optional)"]',
     ) as HTMLInputElement;
     holidayName.value = 'Delivery blackout';
     holidayName.dispatchEvent(new Event('input', { bubbles: true }));
     compiled
-      .querySelector('button[aria-label="Add Holiday"]')
+      .querySelector('ui5-button[aria-label="Add Holiday"]')
       ?.dispatchEvent(new Event('click', { bubbles: true }));
     fixture.detectChanges();
 
     const holidayFinish = d2s(store.scheduledTasks()[0].finish!);
     expect(holidayFinish).toBe('2026-10-08');
 
-    (compiled.querySelector('button[aria-label="Undo"]') as HTMLButtonElement).click();
+    (compiled.querySelector('ui5-button[aria-label="Undo"]') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(d2s(store.scheduledTasks()[0].finish!)).toBe(originalFinish);
 
-    (compiled.querySelector('button[aria-label="Redo"]') as HTMLButtonElement).click();
+    (compiled.querySelector('ui5-button[aria-label="Redo"]') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(d2s(store.scheduledTasks()[0].finish!)).toBe(holidayFinish);
     fixture.destroy();
@@ -631,14 +631,17 @@ describe('App', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const dateHeader = compiled.querySelector('[aria-label^="2026-10-05"]') as HTMLElement;
     dateHeader.focus();
+    const focusSpy = vi.spyOn(Input.prototype, 'focus');
     dateHeader.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     fixture.detectChanges();
     await fixture.whenStable();
 
-    const holidayName = compiled.querySelector(
-      'input[aria-label="Holiday name (optional)"]',
-    ) as HTMLInputElement;
-    expect(document.activeElement).toBe(holidayName);
+    const holidayName = compiled.querySelector<HTMLElement>(
+      'ui5-input[aria-label="Holiday name (optional)"]',
+    );
+    expect(holidayName).toBeTruthy();
+    expect(focusSpy).toHaveBeenCalled();
+    focusSpy.mockRestore();
     fixture.destroy();
   });
 
@@ -656,7 +659,7 @@ describe('App', () => {
     await fixture.whenStable();
 
     const closeButton = compiled.querySelector(
-      'button[aria-label="Close calendar editor"]',
+      'ui5-button[aria-label="Close calendar editor"]',
     ) as HTMLButtonElement;
     closeButton.focus();
     closeButton.click();

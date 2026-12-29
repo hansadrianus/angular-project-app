@@ -28,13 +28,13 @@ describe('ErdComponent', () => {
     expect(fixture.nativeElement.querySelector('[role="dialog"]')).toBeTruthy();
 
     const nameInput = fixture.nativeElement.querySelector(
-      'input[aria-label="Edit entity name"]'
+      'ui5-input[aria-label="Edit entity name"]'
     ) as HTMLInputElement;
     nameInput.value = 'Client';
     nameInput.dispatchEvent(new Event('change', { bubbles: true }));
 
     const fieldInput = fixture.nativeElement.querySelector(
-      'input[aria-label="Field name: id"]'
+      'ui5-input[aria-label="Field name: id"]'
     ) as HTMLInputElement;
     fieldInput.value = 'client_id';
     fieldInput.dispatchEvent(new Event('change', { bubbles: true }));
@@ -270,7 +270,7 @@ describe('ErdComponent', () => {
     expect(fixture.componentInstance.targetEntityId()).toBe(target.id);
 
     const createButton = fixture.nativeElement.querySelector(
-      '.relationship-editor button.primary'
+      '.relationship-editor ui5-button.primary'
     ) as HTMLButtonElement;
     createButton.click();
 
@@ -318,13 +318,13 @@ describe('ErdComponent', () => {
 
     expect(fixture.componentInstance.relationshipEditor()).toBe(true);
     const sourceSelect = fixture.nativeElement.querySelector(
-      '.relationship-editor select'
+      '.relationship-editor ui5-select'
     ) as HTMLSelectElement;
     sourceSelect.value = alternateSource.id;
     sourceSelect.dispatchEvent(new Event('change', { bubbles: true }));
     fixture.detectChanges();
     const createButton = fixture.nativeElement.querySelector(
-      '.relationship-editor button.primary'
+      '.relationship-editor ui5-button.primary'
     ) as HTMLButtonElement;
     createButton.click();
 
@@ -795,7 +795,7 @@ describe('ErdComponent', () => {
     fixture.detectChanges();
 
     const select = fixture.nativeElement.querySelector(
-      '.relationship-list select[aria-label$="target multiplicity"]'
+      '.relationship-list ui5-select[aria-label$="target multiplicity"]'
     ) as HTMLSelectElement;
     select.value = '0..*';
     select.dispatchEvent(new Event('change'));
@@ -1597,7 +1597,7 @@ describe('ErdComponent', () => {
 
     const toolbarAction = Array.from(
       fixture.nativeElement.querySelectorAll(
-        '.erd-actions button'
+        '.erd-actions ui5-button'
       ) as NodeListOf<HTMLButtonElement>
     ).find((button) => button.textContent?.trim() === 'Add relationship');
     toolbarAction?.click();

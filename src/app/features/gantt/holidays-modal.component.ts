@@ -1,16 +1,18 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, computed, inject, signal } from '@angular/core';
 import { ProjectStoreService } from '../../services/project-store.service';
+import '../../ui5-elements';
 import { fmtY, s2d } from '../../utils/date-utils';
 
 @Component({
   selector: 'app-holidays-modal',
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
   template: `
     <div
       class="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4"
       (click)="close()"
     >
       <div
-        class="bg-white rounded-xl shadow-2xl p-6 w-[520px] max-h-[85vh] overflow-y-auto"
+        class="bg-white rounded-xl shadow-2xl p-4 sm:p-6 w-full max-w-[520px] max-h-[85vh] overflow-y-auto"
         (click)="$event.stopPropagation()"
       >
         <!-- Modal Header -->
@@ -21,13 +23,13 @@ import { fmtY, s2d } from '../../utils/date-utils';
               Configure weekly non-working days and public holidays. Tasks auto-schedule around them.
             </p>
           </div>
-          <button
-            type="button"
+          <ui5-button
+
             class="px-2.5 py-1 border border-slate-300 rounded-md text-xs font-semibold hover:bg-slate-50 text-slate-600"
             (click)="close()"
           >
             ✕ Close
-          </button>
+          </ui5-button>
         </div>
 
         <!-- 1. Weekly Weekend Days Section -->
@@ -47,39 +49,38 @@ import { fmtY, s2d } from '../../utils/date-utils';
                 [class.bg-white]="!isChecked"
                 [class.text-slate-700]="!isChecked"
               >
-                <input
-                  type="checkbox"
+                <ui5-checkbox
                   [checked]="isChecked"
                   (change)="toggleWeekendDay(day.index)"
+                  [text]="day.name"
                   class="cursor-pointer"
-                />
-                {{ day.name }}
+                ></ui5-checkbox>
               </label>
             }
           </div>
           <div class="flex items-center gap-1.5 text-[11px] text-slate-500 pt-1">
             <span>Presets:</span>
-            <button
-              type="button"
+            <ui5-button
+
               class="px-2 py-0.5 border border-slate-300 rounded hover:bg-white bg-slate-100 text-slate-700 font-medium"
               (click)="setPreset([0, 6])"
             >
               Sat & Sun
-            </button>
-            <button
-              type="button"
+            </ui5-button>
+            <ui5-button
+
               class="px-2 py-0.5 border border-slate-300 rounded hover:bg-white bg-slate-100 text-slate-700 font-medium"
               (click)="setPreset([5, 6])"
             >
               Fri & Sat
-            </button>
-            <button
-              type="button"
+            </ui5-button>
+            <ui5-button
+
               class="px-2 py-0.5 border border-slate-300 rounded hover:bg-white bg-slate-100 text-slate-700 font-medium"
               (click)="setPreset([0])"
             >
               Sun only
-            </button>
+            </ui5-button>
           </div>
         </div>
 
@@ -96,13 +97,13 @@ import { fmtY, s2d } from '../../utils/date-utils';
                 <span class="px-2 py-0.5 bg-red-100 text-red-800 rounded text-[10px] font-semibold">
                   Non-working
                 </span>
-                <button
-                  type="button"
+                <ui5-button
+
                   class="px-2 py-0.5 border border-red-300 text-red-700 hover:bg-red-50 rounded text-xs"
                   (click)="deleteHoliday(h.date)"
                 >
                   ✕
-                </button>
+                </ui5-button>
               </div>
             } @empty {
               <div class="py-3 text-center text-xs text-slate-400">
@@ -113,24 +114,24 @@ import { fmtY, s2d } from '../../utils/date-utils';
 
           <!-- Add Holiday Form -->
           <div class="flex gap-2 pt-2 border-t border-slate-100">
-            <input
+            <ui5-date-picker
               #addDate
-              type="date"
+              value-format="yyyy-MM-dd"
               class="h-[30px] px-2 text-xs border border-slate-300 rounded w-[130px] outline-none"
-            />
-            <input
+            ></ui5-date-picker>
+            <ui5-input
               #addName
-              type="text"
+              type="Text"
               placeholder="Holiday name (e.g. Labor Day)"
               class="h-[30px] px-2 text-xs border border-slate-300 rounded flex-1 outline-none"
             />
-            <button
-              type="button"
+            <ui5-button
+
               class="h-[30px] px-3 bg-blue-600 hover:bg-blue-700 text-white rounded text-xs font-semibold whitespace-nowrap"
-              (click)="addHoliday(addDate.value, addName.value); addDate.value = ''; addName.value = ''"
+              (click)="addHoliday($any(addDate).value, $any(addName).value); $any(addDate).value = ''; $any(addName).value = ''"
             >
               + Add Holiday
-            </button>
+            </ui5-button>
           </div>
         </div>
 
@@ -148,13 +149,13 @@ import { fmtY, s2d } from '../../utils/date-utils';
                     Working Weekend Override
                   </span>
                   <span class="flex-1"></span>
-                  <button
-                    type="button"
+                  <ui5-button
+
                     class="px-2 py-0.5 border border-red-300 text-red-700 hover:bg-red-50 rounded text-xs"
                     (click)="store.toggleWorkingWeekend(w)"
                   >
                     ✕
-                  </button>
+                  </ui5-button>
                 </div>
               }
               @for (nw of store.state().customNonWork; track nw) {
@@ -164,13 +165,13 @@ import { fmtY, s2d } from '../../utils/date-utils';
                     Non-working Day Override
                   </span>
                   <span class="flex-1"></span>
-                  <button
-                    type="button"
+                  <ui5-button
+
                     class="px-2 py-0.5 border border-red-300 text-red-700 hover:bg-red-50 rounded text-xs"
                     (click)="store.toggleCustomNonWork(nw)"
                   >
                     ✕
-                  </button>
+                  </ui5-button>
                 </div>
               }
             </div>

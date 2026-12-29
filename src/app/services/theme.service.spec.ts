@@ -1,5 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { Injector } from '@angular/core';
+import { getTheme } from '@ui5/webcomponents-base/dist/config/Theme.js';
 import { ThemeService } from './theme.service';
 
 const themeStorage = new Map<string, string>();
@@ -76,6 +77,10 @@ describe('ThemeService', () => {
     expect(service.theme()).toBe('dark');
     expect(localStorageStub.getItem('projectflow-theme')).toBe('dark');
     expect(document.documentElement.dataset['theme']).toBe('dark');
+    expect(getTheme()).toBe('sap_horizon_dark');
+
+    service.setTheme('light');
+    expect(getTheme()).toBe('sap_horizon');
   });
 
   it('restores a saved preference', () => {

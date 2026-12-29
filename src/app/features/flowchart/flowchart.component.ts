@@ -1,5 +1,6 @@
-import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import '../../ui5-elements';
 import { CaptureService } from '../../services/capture.service';
 import {
   FlowchartConnector,
@@ -100,6 +101,7 @@ interface ConnectionDraft {
 
 @Component({
   selector: 'app-flowchart',
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
   imports: [RouterLink],
   templateUrl: './flowchart.component.html',
   styleUrl: './flowchart.component.css',

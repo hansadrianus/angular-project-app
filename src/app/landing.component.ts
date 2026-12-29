@@ -6,9 +6,6 @@ import { RouterLink } from '@angular/router';
   imports: [RouterLink],
   template: `
     <main class="landing">
-      <header>
-        <div class="landing-brand">ProjectFlow</div>
-      </header>
       <section class="landing-content" aria-labelledby="landing-title">
         <h1 id="landing-title">Choose your workspace</h1>
         <p>Plan projects or design database structures without a server.</p>
@@ -53,21 +50,9 @@ import { RouterLink } from '@angular/router';
       min-height: 100vh;
     }
     .landing {
-      min-height: 100vh;
+      min-height: calc(100dvh - 44px);
       background: #f8fafc;
       color: #1e293b;
-    }
-    header {
-      height: 64px;
-      display: flex;
-      align-items: center;
-      padding: 0 32px;
-      background: white;
-      border-bottom: 1px solid #cbd5e1;
-    }
-    .landing-brand {
-      font-weight: 800;
-      color: #1d4ed8;
     }
     .landing-content {
       max-width: 960px;
@@ -104,6 +89,10 @@ import { RouterLink } from '@angular/router';
     .destination-card:hover {
       border-color: #2563eb;
       transform: translateY(-2px);
+    }
+    .destination-card:focus-visible {
+      outline: 3px solid #1d4ed8;
+      outline-offset: 3px;
     }
     .destination-icon {
       width: 52px;

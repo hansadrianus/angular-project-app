@@ -1,5 +1,6 @@
-import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import '../../ui5-elements';
 import { AZURE_ICONS } from './models/azure-icons';
 import {
   DesignConnection,
@@ -39,6 +40,7 @@ const DRAG_MIME = 'application/x-system-design-icon';
 
 @Component({
   selector: 'app-system-design',
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
   imports: [RouterLink],
   templateUrl: './system-design.component.html',
   styleUrl: './system-design.component.css',
@@ -112,7 +114,7 @@ export class SystemDesignComponent {
   }
 
   onSearch(event: Event): void {
-    this.search.set((event.target as HTMLInputElement).value);
+    this.search.set((event.target as HTMLElement & { value: string }).value);
   }
 
   // Palette
@@ -274,16 +276,16 @@ export class SystemDesignComponent {
   }
 
   private focusDialog(): void {
-    setTimeout(() => document.querySelector<HTMLInputElement>('.sd-dialog input')?.focus());
+    setTimeout(() => document.querySelector<HTMLElement>('.sd-dialog ui5-input')?.focus());
   }
 
   onEditLabel(event: Event): void {
-    const value = (event.target as HTMLInputElement).value;
+    const value = (event.target as HTMLElement & { value: string }).value;
     this.editing.update((state) => (state ? { ...state, label: value } : state));
   }
 
   onEditIcon(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
+    const value = (event.target as HTMLElement & { value: string }).value;
     this.editing.update((state) => (state ? { ...state, iconId: value } : state));
   }
 

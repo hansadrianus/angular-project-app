@@ -1,5 +1,6 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, computed, inject } from '@angular/core';
 import { Task } from '../../models/project.model';
+import '../../ui5-elements';
 import { ProjectStoreService } from '../../services/project-store.service';
 import { calDays, fmtY, s2d, taskStatus } from '../../utils/date-utils';
 
@@ -13,13 +14,14 @@ interface DonutSlice {
 
 @Component({
   selector: 'app-dashboard-modal',
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
   template: `
     <div
       class="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4"
       (click)="close()"
     >
       <div
-        class="bg-white rounded-xl shadow-2xl p-6 w-[780px] max-h-[85vh] overflow-y-auto"
+        class="bg-white rounded-xl shadow-2xl p-4 sm:p-6 w-full max-w-[780px] max-h-[85vh] overflow-y-auto"
         (click)="$event.stopPropagation()"
       >
         <!-- Modal Header -->
@@ -30,13 +32,13 @@ interface DonutSlice {
               High-level overview of schedule health, task completion, and milestones.
             </p>
           </div>
-          <button
-            type="button"
+          <ui5-button
+
             class="px-2.5 py-1 border border-slate-300 rounded-md text-xs font-semibold hover:bg-slate-50 text-slate-600"
             (click)="close()"
           >
             ✕ Close
-          </button>
+          </ui5-button>
         </div>
 
         <!-- Metric Cards Grid -->

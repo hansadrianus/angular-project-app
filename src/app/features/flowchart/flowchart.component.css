@@ -1,11 +1,10 @@
 :host{display:block}
-.flowchart-shell{height:100vh;display:flex;flex-direction:column;background:#f8fafc;color:#1e293b}
+.flowchart-shell{height:calc(100dvh - 44px);display:flex;flex-direction:column;background:#f8fafc;color:#1e293b}
 .flowchart-header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 16px;background:#fff;border-bottom:1px solid #cbd5e1}
 .flowchart-brand{display:flex;align-items:center;gap:8px}
 .brand-link{color:#1d4ed8;font-weight:800;text-decoration:none}
 .flowchart-actions{display:flex;gap:6px}
-.flowchart-actions button{padding:6px 9px;border:1px solid #94a3b8;border-radius:4px;background:#fff;color:#1e293b;font:inherit;cursor:pointer}
-.flowchart-actions button:disabled{opacity:.6;cursor:wait}
+.flowchart-actions ui5-button{font:inherit}
 .operation-status{margin:0;color:#475569;font-size:12px}
 .flowchart-workspace{flex:1;min-height:0;display:flex}
 .shape-palette{z-index:3;width:220px;flex:none;overflow:auto;padding:10px;background:#fff;border-right:1px solid #cbd5e1}
@@ -41,11 +40,10 @@
 .flow-node:focus-visible{outline:3px solid #0f172a;outline-offset:4px}
 .node-label-editor,.lane-label-editor{position:absolute;z-index:5;top:calc(100% + 6px);left:0;width:210px;padding:8px;border:1px solid #94a3b8;border-radius:6px;background:#fff}
 .node-label-editor label,.lane-label-editor label{display:grid;gap:4px;color:#334155;font-size:12px}
-.node-label-editor input,.lane-label-editor input{min-width:0;padding:5px;border:1px solid #94a3b8;border-radius:4px;font:inherit}
-.node-label-editor button,.lane-label-editor button{margin-top:6px;padding:5px 8px;border:0;border-radius:4px;background:#2563eb;color:#fff;cursor:pointer}
+.node-label-editor ui5-input,.lane-label-editor ui5-input{min-width:0;font:inherit}
+.node-label-editor ui5-button,.lane-label-editor ui5-button{margin-top:6px}
 .flow-context-menu{position:fixed;z-index:10;min-width:180px;max-height:80vh;display:grid;overflow:auto;padding:4px;border:1px solid #94a3b8;border-radius:7px;background:#fff}
 .flow-context-menu h3{margin:5px;padding:3px;color:#64748b;font-size:11px;text-transform:uppercase}
-.flow-context-menu button{padding:7px 9px;border:0;background:#fff;color:#1e293b;text-align:left;cursor:pointer}
-.flow-context-menu button:hover,.flow-context-menu button:focus-visible{background:#eff6ff}
-button:focus-visible,a:focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}
-@media(max-width:700px){.shape-palette{width:150px}.palette-shape{gap:5px;font-size:12px}.flowchart-header{gap:6px}}
+.flow-context-menu ui5-button{text-align:left}
+ui5-button:focus-visible,a:focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}
+@media(max-width:700px){.shape-palette{width:130px}.palette-shape{gap:5px;font-size:12px}.flowchart-header{flex-wrap:wrap;gap:6px}.flowchart-actions{flex-wrap:wrap}.canvas-hint{max-width:calc(100% - 24px);white-space:normal}}

@@ -1,6 +1,7 @@
 import {
   afterNextRender,
   Component,
+  CUSTOM_ELEMENTS_SCHEMA,
   ElementRef,
   Injector,
   computed,
@@ -8,6 +9,7 @@ import {
   signal,
   viewChild
 } from '@angular/core';
+import '../../ui5-elements';
 import { Task } from '../../models/project.model';
 import { ProjectStoreService } from '../../services/project-store.service';
 import {
@@ -55,6 +57,7 @@ interface DepArrow {
 
 @Component({
   selector: 'app-gantt',
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
   template: `
     <div
       #ganttWrap
@@ -313,14 +316,14 @@ interface DepArrow {
             <div>
               <strong class="text-slate-800">{{ fullDate }}</strong>
             </div>
-            <button
-              type="button"
+            <ui5-button
+
               aria-label="Close calendar editor"
               class="text-slate-400 hover:text-slate-600 font-bold px-1"
               (click)="closeDayPopover()"
             >
               ✕
-            </button>
+            </ui5-button>
           </div>
 
           <!-- Current status badge -->
@@ -346,37 +349,37 @@ interface DepArrow {
           @if (dt.type === 'holiday') {
             <div class="p-2 mb-2 bg-red-50 rounded border border-red-100">
               <div class="font-semibold text-red-900 mb-1">🏖️ {{ dt.name }}</div>
-              <button
-                type="button"
+              <ui5-button
+
                 #dayEditorInitialFocus
                 class="w-full text-left px-2 py-1.5 rounded bg-red-100 hover:bg-red-200 text-red-800 font-medium"
                 (click)="removeHoliday(p.dateStr)"
               >
                 ✕ Remove Holiday
-              </button>
+              </ui5-button>
             </div>
           } @else {
             <div class="mb-2">
               <label class="block font-semibold text-slate-600 mb-1">Mark as Public Holiday:</label>
               <div class="flex gap-1">
-                <input
+                <ui5-input
                   #holNameInput
                   #dayEditorInitialFocus
                   aria-label="Holiday name (optional)"
-                  type="text"
+                  type="Text"
                   placeholder="Holiday name (optional)"
                   [value]="p.holidayNameInput"
-                  (input)="updateHolidayNameInput(holNameInput.value)"
+                  (input)="updateHolidayNameInput($any(holNameInput).value)"
                   class="flex-1 h-[28px] px-2 text-xs border border-slate-300 rounded outline-none"
                 />
-                <button
-                  type="button"
+                <ui5-button
+
                   aria-label="Add Holiday"
                   class="px-2 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded font-medium shrink-0"
                   (click)="addHoliday(p.dateStr)"
                 >
                   🏖️ Add
-                </button>
+                </ui5-button>
               </div>
             </div>
           }
@@ -385,37 +388,37 @@ interface DepArrow {
 
           <!-- Weekend & Non-working toggle section -->
           @if (dt.type === 'weekend') {
-            <button
-              type="button"
+            <ui5-button
+
               class="w-full text-left px-2.5 py-1.5 rounded bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700"
               (click)="toggleWorkingWeekend(p.dateStr)"
             >
               💼 Mark as Working Weekend
-            </button>
+            </ui5-button>
           } @else if (dt.type === 'workingWeekend') {
-            <button
-              type="button"
+            <ui5-button
+
               class="w-full text-left px-2.5 py-1.5 rounded bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700"
               (click)="toggleWorkingWeekend(p.dateStr)"
             >
               🛑 Revert to Weekend (Non-working)
-            </button>
+            </ui5-button>
           } @else if (dt.type === 'customNonWork') {
-            <button
-              type="button"
+            <ui5-button
+
               class="w-full text-left px-2.5 py-1.5 rounded bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700"
               (click)="toggleCustomNonWork(p.dateStr)"
             >
               💼 Revert to Working Day
-            </button>
+            </ui5-button>
           } @else if (dt.type !== 'holiday') {
-            <button
-              type="button"
+            <ui5-button
+
               class="w-full text-left px-2.5 py-1.5 rounded bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700"
               (click)="toggleCustomNonWork(p.dateStr)"
             >
               🛑 Mark as Non-working Day Off
-            </button>
+            </ui5-button>
           }
         </div>
       }

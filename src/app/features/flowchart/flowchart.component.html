@@ -5,21 +5,21 @@
       <span>/ Flowchart Designer</span>
     </div>
     <div class="flowchart-actions" aria-label="Flowchart file actions">
-      <button type="button" data-trigger-import (click)="triggerImport()">Import JSON</button>
-      <button type="button" data-export-json (click)="exportJson()">Export JSON</button>
-      <button type="button" data-export-png [disabled]="exportingPng()" (click)="exportPng()">
+      <ui5-button  data-trigger-import (click)="triggerImport()">Import JSON</ui5-button>
+      <ui5-button  data-export-json (click)="exportJson()">Export JSON</ui5-button>
+      <ui5-button  data-export-png [disabled]="exportingPng()" (click)="exportPng()">
         {{ exportingPng() ? 'Exporting PNG...' : 'Export PNG' }}
-      </button>
+      </ui5-button>
     </div>
     <p class="operation-status" role="status" aria-live="polite">{{ operationStatus() }}</p>
-    <input
+    <ui5-input
       #importInput
       data-flowchart-import
       type="file"
       accept=".json,application/json"
       hidden
       (change)="onImport($event)"
-    />
+    ></ui5-input>
   </header>
 
   <main class="flowchart-workspace">
@@ -27,8 +27,8 @@
       <h2>Shapes</h2>
       <h3>Flowchart</h3>
       @for (shape of shapes; track shape.type) {
-        <button
-          type="button"
+        <ui5-button
+
           class="palette-shape"
           [attr.data-shape-type]="shape.type"
           [attr.aria-label]="'Add ' + shape.label + ' shape'"
@@ -43,13 +43,13 @@
             }
           </svg>
           <span>{{ shape.label }}</span>
-        </button>
+        </ui5-button>
       }
 
       <h3>Swimlanes</h3>
       @for (shape of swimlaneShapes; track shape.orientation) {
-        <button
-          type="button"
+        <ui5-button
+
           class="palette-shape"
           [attr.data-add-swimlane]="shape.orientation"
           [attr.aria-label]="'Add ' + shape.label"
@@ -65,7 +65,7 @@
             }
           </svg>
           <span>{{ shape.label }}</span>
-        </button>
+        </ui5-button>
       }
     </aside>
 
@@ -118,35 +118,35 @@
                   <div class="lane-label-editor" (click)="$event.stopPropagation()">
                     <label>
                       Lane label
-                      <input
+                      <ui5-input
                         aria-label="Swimlane label"
                         [value]="laneLabelDraft()"
                         (input)="laneLabelDraft.set($any($event.target).value)"
                         (keydown.enter)="saveLaneLabel(lane.id)"
-                      />
+                      ></ui5-input>
                     </label>
-                    <button
-                      type="button"
+                    <ui5-button
+
                       data-action="save-lane-label"
                       (click)="saveLaneLabel(lane.id)"
                     >
                       Save
-                    </button>
+                    </ui5-button>
                   </div>
                 } @else {
-                  <button
-                    type="button"
+                  <ui5-button
+
                     class="lane-label"
                     [attr.aria-label]="lane.label + ' swimlane; right-click to edit'"
                     (contextmenu)="onLaneContextMenu($event, lane.id)"
                   >
                     {{ lane.label }}
-                  </button>
+                  </ui5-button>
                 }
               </div>
             }
-            <button
-              type="button"
+            <ui5-button
+
               class="swimlane-header"
               data-swimlane-drag-handle
               [attr.aria-label]="
@@ -158,7 +158,7 @@
               (contextmenu)="onSwimlaneContextMenu($event, swimlane.id)"
             >
               {{ swimlane.orientation }} swimlane
-            </button>
+            </ui5-button>
           </div>
         }
 
@@ -237,9 +237,9 @@
                     (keydown.enter)="saveNodeLabel(node.id)"
                   />
                 </label>
-                <button type="button" data-action="save-label" (click)="saveNodeLabel(node.id)">
+                <ui5-button  data-action="save-label" (click)="saveNodeLabel(node.id)">
                   Save
-                </button>
+                </ui5-button>
               </div>
             }
           </article>
@@ -259,73 +259,73 @@
       @if (context.kind === 'canvas') {
         <h3>Flowchart</h3>
         @for (shape of shapes; track shape.type) {
-          <button
-            type="button"
+          <ui5-button
+
             role="menuitem"
             [attr.data-menu-shape]="shape.type"
             (click)="createNodeAtMenuPosition(shape.type)"
           >
             Add {{ shape.label }}
-          </button>
+          </ui5-button>
         }
         <h3>Swimlanes</h3>
         @for (shape of swimlaneShapes; track shape.orientation) {
-          <button
-            type="button"
+          <ui5-button
+
             role="menuitem"
             [attr.data-menu-swimlane]="shape.orientation"
             (click)="createSwimlaneAtMenuPosition(shape.orientation)"
           >
             Add {{ shape.label }}
-          </button>
+          </ui5-button>
         }
       } @else if (context.kind === 'node') {
-        <button type="button" role="menuitem" data-menu-action="edit" (click)="editMenuNode()">
+        <ui5-button  role="menuitem" data-menu-action="edit" (click)="editMenuNode()">
           Edit label
-        </button>
-        <button
-          type="button"
+        </ui5-button>
+        <ui5-button
+
           role="menuitem"
           data-menu-action="delete-node"
           (click)="deleteMenuNode()"
         >
           Delete shape
-        </button>
+        </ui5-button>
       } @else if (context.kind === 'connector') {
-        <button
-          type="button"
+        <ui5-button
+
           role="menuitem"
           data-menu-action="delete-connector"
           (click)="deleteMenuConnector()"
         >
           Delete connector
-        </button>
+        </ui5-button>
       } @else if (context.kind === 'swimlane') {
-        <button
-          type="button"
+        <ui5-button
+
           role="menuitem"
           data-menu-action="delete-swimlane"
           (click)="deleteMenuSwimlane()"
         >
           Delete swimlane
-        </button>
+        </ui5-button>
       } @else {
-        <button
-          type="button"
+        <ui5-button
+
           role="menuitem"
           data-menu-action="rename-lane"
           (click)="editMenuLane()"
         >
           Rename lane
-        </button>
-        <button
-          type="button"
+        </ui5-button>
+        <ui5-button
+
           role="menuitem"
           data-menu-action="add-lane"
           (click)="addLaneFromMenu()"
         >
           Add lane
-        </button>
+        </ui5-button>
       }
     </div>
   }
