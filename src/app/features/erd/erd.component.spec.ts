@@ -210,14 +210,14 @@ describe('ErdComponent', () => {
       );
 
       node.dispatchEvent(
-        new MouseEvent('mousedown', {
+        new PointerEvent('pointerdown', {
           bubbles: true,
           clientX: edge.x,
           clientY: edge.y
         })
       );
       canvas.dispatchEvent(
-        new MouseEvent('mousemove', {
+        new PointerEvent('pointermove', {
           bubbles: true,
           clientX: edge.x + 30,
           clientY: edge.y + 30
@@ -481,10 +481,10 @@ describe('ErdComponent', () => {
     const canvas = fixture.nativeElement.querySelector('.canvas') as HTMLElement;
 
     node.dispatchEvent(
-      new MouseEvent('mousedown', { bubbles: true, clientX: 100, clientY: 90 })
+      new PointerEvent('pointerdown', { bubbles: true, clientX: 100, clientY: 90 })
     );
     canvas.dispatchEvent(
-      new MouseEvent('mousemove', { bubbles: true, clientX: 150, clientY: 140 })
+      new PointerEvent('pointermove', { bubbles: true, clientX: 150, clientY: 140 })
     );
 
     expect(store.document().entities[0].position).toEqual({ x: 90, y: 110 });

@@ -46,4 +46,12 @@
 .flow-context-menu h3{margin:5px;padding:3px;color:#64748b;font-size:11px;text-transform:uppercase}
 .flow-context-menu ui5-button{text-align:left}
 ui5-button:focus-visible,a:focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}
-@media(max-width:700px){.shape-palette{width:130px}.palette-shape{gap:5px;font-size:12px}.flowchart-header{flex-wrap:wrap;gap:6px}.flowchart-actions{flex-wrap:wrap}.canvas-hint{max-width:calc(100% - 24px);white-space:normal}}
+@media(max-width:700px){
+  .flowchart-header{flex-wrap:wrap;gap:4px;padding:6px 8px}
+  .flowchart-actions{width:100%;overflow-x:auto}
+  .flowchart-workspace{flex-direction:column-reverse}
+  .shape-palette{width:auto;display:flex;gap:4px;overflow-x:auto;overflow-y:hidden;padding:6px;border-right:0;border-top:1px solid #cbd5e1}
+  .shape-palette h2,.shape-palette h3{display:none}
+  .palette-shape{flex:none;width:84px;min-height:64px;flex-direction:column;justify-content:center;gap:4px;margin:0;font-size:11px;line-height:1.2;text-align:center}
+  .canvas-hint{max-width:calc(100vw - 24px);white-space:normal}
+}

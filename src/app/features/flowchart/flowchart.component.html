@@ -27,8 +27,8 @@
       <h2>Shapes</h2>
       <h3>Flowchart</h3>
       @for (shape of shapes; track shape.type) {
-        <ui5-button
-
+        <button
+          type="button"
           class="palette-shape"
           [attr.data-shape-type]="shape.type"
           [attr.aria-label]="'Add ' + shape.label + ' shape'"
@@ -43,13 +43,13 @@
             }
           </svg>
           <span>{{ shape.label }}</span>
-        </ui5-button>
+        </button>
       }
 
       <h3>Swimlanes</h3>
       @for (shape of swimlaneShapes; track shape.orientation) {
-        <ui5-button
-
+        <button
+          type="button"
           class="palette-shape"
           [attr.data-add-swimlane]="shape.orientation"
           [attr.aria-label]="'Add ' + shape.label"
@@ -65,7 +65,7 @@
             }
           </svg>
           <span>{{ shape.label }}</span>
-        </ui5-button>
+        </button>
       }
     </aside>
 
@@ -73,12 +73,11 @@
       class="flow-canvas"
       aria-label="Flowchart canvas"
       tabindex="0"
+      appLongPress
       (contextmenu)="onCanvasContextMenu($event)"
       (keydown)="onCanvasKeydown($event)"
       (dragover)="onCanvasDragOver($event)"
       (drop)="onCanvasDrop($event)"
-      (mousemove)="onCanvasMouseMove($event)"
-      (mouseup)="onCanvasMouseUp()"
       (pointermove)="onCanvasPointerMove($event)"
     >
       <div
@@ -88,8 +87,8 @@
         [style.height.px]="canvasHeight()"
       >
         <div class="canvas-hint">
-          Drag symbols onto the canvas or right-click to add them. Drag swimlane headers to move
-          their contents.
+          Tap or drag symbols to add them; right-click or long-press for options. Drag swimlane
+          headers to move their contents.
         </div>
 
         @for (swimlane of store.document().swimlanes; track swimlane.id) {
@@ -153,7 +152,7 @@
                 'Move ' + swimlane.orientation + ' swimlane. Right-click for options.'
               "
               tabindex="0"
-              (mousedown)="onSwimlaneMouseDown($event, swimlane)"
+              (pointerdown)="onSwimlanePointerDown($event, swimlane)"
               (keydown)="onSwimlaneKeydown($event, swimlane.id)"
               (contextmenu)="onSwimlaneContextMenu($event, swimlane.id)"
             >
@@ -213,8 +212,7 @@
             [style.left.px]="node.x"
             [style.top.px]="node.y"
             tabindex="0"
-            (pointerdown)="startConnectionFromNode(node, $event)"
-            (mousedown)="onNodeMouseDown($event, node)"
+            (pointerdown)="startConnectionFromNode(node, $event); onNodePointerDown($event, node)"
             (keydown)="onNodeKeydown($event, node)"
             (dblclick)="beginNodeLabelEdit(node)"
             (contextmenu)="onNodeContextMenu($event, node.id)"

@@ -339,3 +339,40 @@ html[data-theme='dark'] app-root .bg-slate-900 {
 html[data-theme='dark'] app-root .text-white {
   color: #fff;
 }
+
+/* Touch: drag diagram items instead of scrolling; no iOS callout on long press. */
+.flow-node,
+.swimlane-header,
+.canvas-node,
+.relationship-hit-area {
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+
+/* Phones: context menus open as bottom sheets. */
+@media (max-width: 700px) {
+  .flow-context-menu,
+  .context-menu,
+  .sd-menu {
+    left: 8px !important;
+    right: 8px !important;
+    top: auto !important;
+    bottom: 8px !important;
+    max-height: 60vh;
+  }
+
+  /* Header actions scroll sideways instead of shrinking. */
+  .flowchart-actions ui5-button {
+    flex: none;
+  }
+
+  .operation-status:empty {
+    display: none;
+  }
+
+  .flow-context-menu ui5-button,
+  .context-menu ui5-button,
+  .sd-menu ui5-button {
+    height: 44px;
+  }
+}

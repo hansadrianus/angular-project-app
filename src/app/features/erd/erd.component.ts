@@ -2,6 +2,7 @@ import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, inject, signal, viewChil
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import '../../ui5-elements';
+import { LongPressDirective } from '../../long-press.directive';
 import {
   ErdEntity,
   ErdField,
@@ -46,13 +47,14 @@ interface EndpointDragDraft {
 
 @Component({
   selector: 'app-erd',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, LongPressDirective],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './erd.component.html',
   styleUrl: './erd.component.css'
 })
 export class ErdComponent {
   readonly store = inject(ErdStoreService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly dataTypes = ERD_DATA_TYPES;
   readonly menu = signal<ContextMenuState | null>(null);
   readonly relationshipEditor = signal(false);
@@ -126,6 +128,13 @@ export class ErdComponent {
 
   addEntity(): void {
     const index = this.store.document().entities.length;
+    const canvas = this.host.nativeElement.querySelector<HTMLElement>('.canvas');
+    // On phones, place the new entity where the user is looking.
+    if (canvas && canvas.clientWidth > 0 && canvas.clientWidth <= 700) {
+      const offset = (index % 5) * 24;
+      this.createEntityAt(canvas.scrollLeft + 24 + offset, canvas.scrollTop + 96 + offset);
+      return;
+    }
     this.createEntityAt(
       32 + (index % 3) * 280,
       72 + Math.floor(index / 3) * 220
@@ -172,8 +181,8 @@ export class ErdComponent {
     if (entity) this.store.placeEntity(entity.id, Math.max(0, x), Math.max(0, y));
   }
 
-  onNodeMouseDown(event: MouseEvent, entity: ErdEntity): void {
-    if (!entity.position || this.connectionDraft()) return;
+  onNodePointerDown(event: PointerEvent, entity: ErdEntity): void {
+    if (event.button !== 0 || !entity.position || this.connectionDraft()) return;
     const node = event.currentTarget as HTMLElement;
     const rect = node.getBoundingClientRect();
     this.nodeDrag = {
@@ -183,7 +192,7 @@ export class ErdComponent {
     };
   }
 
-  onCanvasMouseMove(event: MouseEvent): void {
+  private dragTo(event: PointerEvent): void {
     if (!this.nodeDrag) return;
     const canvas = event.currentTarget as HTMLElement;
     const rect = canvas.getBoundingClientRect();
@@ -192,10 +201,6 @@ export class ErdComponent {
       Math.max(0, event.clientX - rect.left + canvas.scrollLeft - this.nodeDrag.offsetX),
       Math.max(0, event.clientY - rect.top + canvas.scrollTop - this.nodeDrag.offsetY)
     );
-  }
-
-  onCanvasMouseUp(): void {
-    this.nodeDrag = null;
   }
 
   startConnectionFromNode(entity: ErdEntity, event: PointerEvent): void {
@@ -283,7 +288,8 @@ export class ErdComponent {
     event.stopPropagation();
   }
 
-  updateConnectionPreview(event: PointerEvent): void {
+  onCanvasPointerMove(event: PointerEvent): void {
+    this.dragTo(event);
     const canvas = (event.currentTarget as HTMLElement).closest<HTMLElement>('.canvas');
     if (!canvas) return;
     const point = this.toCanvasPoint(event.clientX, event.clientY, canvas);
@@ -308,6 +314,7 @@ export class ErdComponent {
   }
 
   onPointerUp(event: PointerEvent): void {
+    this.nodeDrag = null;
     const endpointDraft = this.endpointDrag();
     if (endpointDraft) {
       this.updateEndpointDrag(event);
@@ -329,6 +336,7 @@ export class ErdComponent {
   }
 
   onPointerCancel(): void {
+    this.nodeDrag = null;
     this.finishEndpointDrag(null);
     this.finishConnection(null);
   }

@@ -63,8 +63,9 @@ interface DepArrow {
       #ganttWrap
       class="gantt-wrap overflow-x-auto relative select-none bg-white min-h-[300px]"
       (click)="onWrapClick($event)"
-      (mousemove)="onMouseMove($event)"
-      (mouseup)="onMouseUp()"
+      (pointermove)="onDragMove($event)"
+      (pointerup)="onDragEnd()"
+      (pointercancel)="onDragEnd()"
     >
       <div [style.width.px]="totalWidth()">
         <!-- 1. Dual-tier Gantt Header -->
@@ -247,7 +248,7 @@ interface DepArrow {
                   [attr.aria-label]="getTaskBarAccessibleLabel(t)"
                   aria-keyshortcuts="ArrowLeft ArrowRight Shift+ArrowLeft Shift+ArrowRight"
                   title="Move planned start one calendar day with ArrowLeft/Right; change duration one day with Shift+ArrowLeft/Right"
-                  class="absolute h-[14px] rounded z-10 cursor-grab flex overflow-hidden shadow-sm"
+                  class="absolute h-[14px] rounded z-10 cursor-grab touch-none flex overflow-hidden shadow-sm"
                   [style.left.px]="bX"
                   [style.top.px]="y"
                   [style.width.px]="bW"
@@ -255,7 +256,7 @@ interface DepArrow {
                   [class.bg-red-600]="isOverdue"
                   [class.ring-2]="isSel"
                   [class.ring-blue-400]="isSel"
-                  (mousedown)="onBarMouseDown($event, t)"
+                  (pointerdown)="onBarPointerDown($event, t)"
                   (keydown)="onTaskBarKeydown($event, t.uid)"
                 >
                   <!-- Progress Fill -->
@@ -268,13 +269,13 @@ interface DepArrow {
 
                   <!-- Resize Handle Left -->
                   <div
-                    class="absolute left-0 top-0 bottom-0 w-2 cursor-ew-resize hover:bg-black/20"
-                    (mousedown)="onResizeMouseDown($event, t, 'l')"
+                    class="absolute left-0 top-0 bottom-0 w-2 cursor-ew-resize hover:bg-black/20 pointer-coarse:w-3"
+                    (pointerdown)="onResizePointerDown($event, t, 'l')"
                   ></div>
                   <!-- Resize Handle Right -->
                   <div
-                    class="absolute right-0 top-0 bottom-0 w-2 cursor-ew-resize hover:bg-black/20"
-                    (mousedown)="onResizeMouseDown($event, t, 'r')"
+                    class="absolute right-0 top-0 bottom-0 w-2 cursor-ew-resize hover:bg-black/20 pointer-coarse:w-3"
+                    (pointerdown)="onResizePointerDown($event, t, 'r')"
                   ></div>
                 </div>
               }
@@ -736,7 +737,7 @@ export class GanttComponent {
 
   // --- Bar drag & resize ---
 
-  onBarMouseDown(e: MouseEvent, t: Task): void {
+  onBarPointerDown(e: PointerEvent, t: Task): void {
     if (this.store.linkMode()) {
       this.store.handleLinkTask(t.uid);
       return;
@@ -755,7 +756,7 @@ export class GanttComponent {
     e.preventDefault();
   }
 
-  onResizeMouseDown(e: MouseEvent, t: Task, mode: 'l' | 'r'): void {
+  onResizePointerDown(e: PointerEvent, t: Task, mode: 'l' | 'r'): void {
     e.stopPropagation();
     if (!t.start) return;
 
@@ -770,7 +771,7 @@ export class GanttComponent {
     e.preventDefault();
   }
 
-  onMouseMove(e: MouseEvent): void {
+  onDragMove(e: PointerEvent): void {
     const d = this.drag();
     if (!d) return;
 
@@ -794,7 +795,7 @@ export class GanttComponent {
     }
   }
 
-  onMouseUp(): void {
+  onDragEnd(): void {
     this.drag.set(null);
   }
 }

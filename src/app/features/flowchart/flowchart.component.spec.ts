@@ -214,9 +214,9 @@ describe('FlowchartComponent', () => {
     vi.spyOn(header, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 100, 900, 24));
     const canvas = fixture.nativeElement.querySelector('.flow-canvas') as HTMLElement;
     header.dispatchEvent(
-      new MouseEvent('mousedown', { bubbles: true, button: 0, clientX: 120, clientY: 110 }),
+      new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: 120, clientY: 110 }),
     );
-    canvas.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 220, clientY: 260 }));
+    canvas.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 220, clientY: 260 }));
 
     expect(store.document().swimlanes[0]).toMatchObject({ id: swimlane.id, x: 200, y: 250 });
     expect(store.document().nodes[0]).toMatchObject({ x: 230, y: 270, laneId: swimlane.lanes[0].id });
@@ -608,10 +608,10 @@ describe('FlowchartComponent', () => {
     const canvas = fixture.nativeElement.querySelector('.flow-canvas') as HTMLElement;
 
     nodeElement.dispatchEvent(
-      new MouseEvent('mousedown', { bubbles: true, clientX: 60, clientY: 80 }),
+      new PointerEvent('pointerdown', { bubbles: true, clientX: 60, clientY: 80 }),
     );
     canvas.dispatchEvent(
-      new MouseEvent('mousemove', { bubbles: true, clientX: 130, clientY: 150 }),
+      new PointerEvent('pointermove', { bubbles: true, clientX: 130, clientY: 150 }),
     );
 
     expect(store.document().nodes[0]).toMatchObject({ x: 110, y: 130 });

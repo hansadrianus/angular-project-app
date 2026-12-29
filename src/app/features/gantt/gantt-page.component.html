@@ -1,6 +1,8 @@
 <div class="max-w-[1500px] mx-auto bg-white h-[calc(100dvh-44px)] shadow-lg flex flex-col font-sans text-slate-800">
   <!-- Toolbar -->
-  <header class="flex items-center gap-2 p-2 bg-slate-50 border-b border-slate-200 sticky top-0 z-30 flex-wrap">
+  <header class="flex items-center gap-2 p-2 bg-slate-50 border-b border-slate-200 sticky top-0 z-30 flex-wrap max-md:flex-nowrap max-md:overflow-x-auto max-md:*:shrink-0 max-md:*:flex-nowrap">
+    <!-- Scrolls sideways on phones so the content keeps the screen height -->
+
     <div class="font-bold text-slate-900 text-sm mr-2 flex items-center gap-1.5">
       <span>📊</span>
       <a routerLink="/" class="hover:text-blue-700">ProjectFlow</a>
@@ -92,7 +94,7 @@
       </ui5-button>
     </div>
 
-    <div class="flex-1"></div>
+    <div class="flex-1 max-md:hidden"></div>
 
     <!-- Calendar, Demo & Modal Triggers -->
     <div class="flex items-center gap-1.5 flex-wrap">
@@ -165,26 +167,42 @@
   </header>
 
   <!-- Hint Bar -->
-  <aside class="px-3 py-1 bg-slate-50 border-b border-slate-200 text-[11px] text-slate-500">
+  <aside class="px-3 py-1 bg-slate-50 border-b border-slate-200 text-[11px] text-slate-500 max-md:hidden">
     Task grid on top, Gantt timeline below · Click any date column or header to Mark as Holiday or Weekend · Drag bars to move/resize · Red columns = holidays, grey = weekends (both non-working for auto-scheduling)
   </aside>
+
+  <!-- Phones show one panel at a time -->
+  <div class="hidden max-md:flex gap-1 p-1 bg-slate-100 border-b border-slate-200" role="group" aria-label="Visible panel">
+    @for (view of mobileViews; track view.id) {
+      <button
+        type="button"
+        class="flex-1 min-h-11 rounded-md text-sm font-semibold"
+        [class.bg-blue-700]="mobileView() === view.id"
+        [class.text-white]="mobileView() === view.id"
+        [attr.aria-pressed]="mobileView() === view.id"
+        (click)="mobileView.set(view.id)"
+      >
+        {{ view.label }}
+      </button>
+    }
+  </div>
 
   <!-- Main Split: Task Grid (top) + Gantt Timeline (bottom) -->
   <main class="flex-1 flex flex-col overflow-auto min-h-0">
     <!-- Task Grid Section -->
-    <section aria-label="Task Grid">
+    <section aria-label="Task Grid" [class.max-md:hidden]="mobileView() !== 'tasks'">
       <app-task-grid />
     </section>
 
     <!-- Gantt Timeline Section -->
-    <section aria-label="Gantt Timeline" class="flex-1 min-h-[350px]">
+    <section aria-label="Gantt Timeline" class="flex-1 min-h-[350px]" [class.max-md:hidden]="mobileView() !== 'timeline'">
       <app-gantt #ganttComp />
     </section>
   </main>
 
   <!-- Status Bar Footer -->
   <footer class="flex items-center gap-4 px-3 py-1.5 bg-slate-50 border-t border-slate-200 text-[11px] text-slate-500 sticky bottom-0 z-20">
-    <span class="flex items-center gap-1">
+    <span class="flex items-center gap-1 max-md:hidden">
       <span>💾</span>
       <span>Saved in browser · {{ store.savedAt() }}</span>
     </span>

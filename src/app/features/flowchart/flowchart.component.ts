@@ -1,6 +1,7 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import '../../ui5-elements';
+import { LongPressDirective } from '../../long-press.directive';
 import { CaptureService } from '../../services/capture.service';
 import {
   FlowchartConnector,
@@ -102,7 +103,7 @@ interface ConnectionDraft {
 @Component({
   selector: 'app-flowchart',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  imports: [RouterLink],
+  imports: [RouterLink, LongPressDirective],
   templateUrl: './flowchart.component.html',
   styleUrl: './flowchart.component.css',
   host: {
@@ -248,12 +249,33 @@ export class FlowchartComponent {
 
   addPaletteNode(type: FlowchartNodeType): void {
     const count = this.store.document().nodes.length;
+    const canvas = this.narrowCanvas();
+    if (canvas) {
+      const offset = (count % 5) * 24;
+      this.store.addNode(
+        type,
+        canvas.scrollLeft + Math.max(0, canvas.clientWidth / 2 - 75) + offset,
+        canvas.scrollTop + Math.max(0, canvas.clientHeight / 2 - 40) + offset,
+      );
+      return;
+    }
     this.store.addNode(type, 80 + (count % 4) * 180, 80 + Math.floor(count / 4) * 120);
   }
 
   addPaletteSwimlane(orientation: FlowchartSwimlaneOrientation): void {
     const count = this.store.document().swimlanes.length;
+    const canvas = this.narrowCanvas();
+    if (canvas) {
+      this.store.addSwimlane(orientation, canvas.scrollLeft + 16, canvas.scrollTop + 80);
+      return;
+    }
     this.store.addSwimlane(orientation, 80 + (count % 2) * 1000, 100 + count * 500);
+  }
+
+  /** On phones, tapped shapes must land in the visible part of the canvas. */
+  private narrowCanvas(): HTMLElement | null {
+    const canvas = this.canvasSurface()?.nativeElement.parentElement;
+    return canvas && canvas.clientWidth > 0 && canvas.clientWidth <= 700 ? canvas : null;
   }
 
   createNodeAtMenuPosition(type: FlowchartNodeType): void {
@@ -453,7 +475,7 @@ export class FlowchartComponent {
     this.closeMenu();
   }
 
-  onNodeMouseDown(event: MouseEvent, node: FlowchartNode): void {
+  onNodePointerDown(event: PointerEvent, node: FlowchartNode): void {
     if (event.button !== 0 || this.connectionDraft()) return;
     const target = event.target;
     if (target instanceof HTMLElement && target.closest('input, button')) return;
@@ -465,7 +487,7 @@ export class FlowchartComponent {
     };
   }
 
-  onSwimlaneMouseDown(event: MouseEvent, swimlane: FlowchartSwimlane): void {
+  onSwimlanePointerDown(event: PointerEvent, swimlane: FlowchartSwimlane): void {
     if (event.button !== 0) return;
     event.preventDefault();
     event.stopPropagation();
@@ -491,7 +513,7 @@ export class FlowchartComponent {
     );
   }
 
-  onCanvasMouseMove(event: MouseEvent): void {
+  private dragTo(event: PointerEvent): void {
     const canvas = event.currentTarget as HTMLElement;
     const rect = canvas.getBoundingClientRect();
     if (this.nodeDrag) {
@@ -509,11 +531,6 @@ export class FlowchartComponent {
         Math.max(0, event.clientY - rect.top + canvas.scrollTop - this.swimlaneDrag.offsetY),
       );
     }
-  }
-
-  onCanvasMouseUp(): void {
-    this.nodeDrag = null;
-    this.swimlaneDrag = null;
   }
 
   startConnectionFromNode(node: FlowchartNode, event: PointerEvent): void {
@@ -573,6 +590,7 @@ export class FlowchartComponent {
   }
 
   onCanvasPointerMove(event: PointerEvent): void {
+    this.dragTo(event);
     const draft = this.connectionDraft();
     if (!draft) return;
     const canvas = (event.currentTarget as HTMLElement).closest<HTMLElement>('.flow-canvas');
@@ -582,13 +600,16 @@ export class FlowchartComponent {
   }
 
   onPointerUp(event: PointerEvent): void {
+    this.nodeDrag = null;
+    this.swimlaneDrag = null;
     const draft = this.connectionDraft();
     if (!draft) return;
+    // Touch pointers stay captured by the source node, so hit-test the release point.
+    const released = document.elementFromPoint?.(event.clientX, event.clientY) ?? event.target;
     const target =
-      event.target instanceof Element
-        ? (event.target.closest<HTMLElement>('[data-flowchart-node-id]')?.dataset[
-            'flowchartNodeId'
-          ] ?? null)
+      released instanceof Element
+        ? (released.closest<HTMLElement>('[data-flowchart-node-id]')?.dataset['flowchartNodeId'] ??
+          null)
         : null;
     this.connectionDraft.set(null);
     if (target && target !== draft.sourceId) {
@@ -597,6 +618,8 @@ export class FlowchartComponent {
   }
 
   onPointerCancel(): void {
+    this.nodeDrag = null;
+    this.swimlaneDrag = null;
     this.connectionDraft.set(null);
   }
 

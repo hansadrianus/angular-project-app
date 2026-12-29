@@ -1,6 +1,7 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import '../../ui5-elements';
+import { LongPressDirective } from '../../long-press.directive';
 import { AZURE_ICONS } from './models/azure-icons';
 import {
   DesignConnection,
@@ -41,7 +42,7 @@ const DRAG_MIME = 'application/x-system-design-icon';
 @Component({
   selector: 'app-system-design',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  imports: [RouterLink],
+  imports: [RouterLink, LongPressDirective],
   templateUrl: './system-design.component.html',
   styleUrl: './system-design.component.css',
   host: {
@@ -127,7 +128,12 @@ export class SystemDesignComponent {
 
   addFromPalette(icon: DesignIcon): void {
     const count = this.nodes().length;
-    const node = this.store.addNode(icon.id, 60 + (count % 8) * 30, 60 + (count % 8) * 30);
+    const canvas = this.surface().nativeElement.parentElement;
+    const node = this.store.addNode(
+      icon.id,
+      (canvas?.scrollLeft ?? 0) + 60 + (count % 8) * 30,
+      (canvas?.scrollTop ?? 0) + 60 + (count % 8) * 30,
+    );
     if (node) {
       this.selected.set({ kind: 'node', id: node.id });
       this.status.set(`Added ${icon.name}.`);

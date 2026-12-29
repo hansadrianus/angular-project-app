@@ -40,4 +40,13 @@ ui5-input, ui5-select { min-width:0; }
 .entity-name-editor ui5-input { width:100%; }
 .entity-fields-editor h3 { margin:0 0 8px; font-size:14px; }
 .editable-field { padding:8px 0; border-top:1px solid #e2e8f0; }
-@media (max-width: 800px) { .erd-header { flex-wrap:wrap; gap:8px; align-items:flex-start; height:auto; min-height:56px; padding:8px; } .erd-actions { flex-wrap:wrap; justify-content:flex-start; } .canvas { min-height:0; } }
+@media (max-width: 800px) {
+  .erd-header { flex-direction:column; align-items:stretch; gap:6px; height:auto; padding:6px 8px; }
+  .erd-actions { overflow-x:auto; }
+  .erd-actions ui5-button { flex:none; }
+  .canvas { min-height:0; }
+  .canvas-hint { width:auto; max-width:calc(100vw - 24px); }
+  .hint-extra { display:none; }
+  .relationship-editor { left:8px; right:8px; top:auto; bottom:8px; width:auto; max-height:70dvh; }
+  .field-row { grid-template-columns:minmax(0,1fr) minmax(0,110px) auto; }
+}
