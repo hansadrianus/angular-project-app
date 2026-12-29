@@ -1,5 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { inject, Injectable, signal } from '@angular/core';
+import { setTheme } from '@ui5/webcomponents-base/dist/config/Theme.js';
 
 export type ThemePreference = 'system' | 'light' | 'dark';
 
@@ -40,5 +41,8 @@ export class ThemeService {
     const resolvedTheme =
       theme === 'system' ? (this.systemDarkQuery?.matches ? 'dark' : 'light') : theme;
     this.document.documentElement.dataset['theme'] = resolvedTheme;
+    void setTheme(resolvedTheme === 'dark' ? 'sap_horizon_dark' : 'sap_horizon').catch((error: unknown) => {
+      console.error('Unable to apply UI5 theme', error);
+    });
   }
 }

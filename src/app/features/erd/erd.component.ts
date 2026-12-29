@@ -1,6 +1,7 @@
-import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import '../../ui5-elements';
 import {
   ErdEntity,
   ErdField,
@@ -46,6 +47,7 @@ interface EndpointDragDraft {
 @Component({
   selector: 'app-erd',
   imports: [FormsModule, RouterLink],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './erd.component.html',
   styleUrl: './erd.component.css'
 })
@@ -131,7 +133,7 @@ export class ErdComponent {
   }
 
   onEntityName(entityId: string, event: Event): void {
-    const name = (event.target as HTMLInputElement).value;
+    const name = (event.target as HTMLElement & { value: string }).value;
     this.store.updateEntity(entityId, name);
   }
 
@@ -445,11 +447,14 @@ export class ErdComponent {
     property: keyof ErdField,
     event: Event
   ): void {
-    const input = event.target as HTMLInputElement | HTMLSelectElement;
-    const value =
-      input instanceof HTMLInputElement && input.type === 'checkbox'
-        ? input.checked
-        : input.value;
+    const input = event.target as HTMLElement & {
+      checked?: boolean;
+      value: string;
+    };
+    const isCheckbox =
+      (input instanceof HTMLInputElement && input.type === 'checkbox') ||
+      input.tagName === 'UI5-CHECKBOX';
+    const value = isCheckbox ? input.checked : input.value;
     this.store.updateField(entityId, fieldId, { [property]: value });
   }
 
@@ -589,7 +594,7 @@ export class ErdComponent {
   }
 
   setDraftMultiplicity(endpoint: 'source' | 'target', event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
+    const value = (event.target as HTMLElement & { value: string }).value;
     if (!isErdMultiplicity(value)) return;
     (endpoint === 'source' ? this.sourceMultiplicity : this.targetMultiplicity).set(value);
   }
@@ -599,7 +604,7 @@ export class ErdComponent {
     endpoint: 'source' | 'target',
     event: Event
   ): void {
-    const value = (event.target as HTMLSelectElement).value;
+    const value = (event.target as HTMLElement & { value: string }).value;
     if (isErdMultiplicity(value)) {
       this.store.updateRelationshipMultiplicity(relationshipId, endpoint, value);
     }

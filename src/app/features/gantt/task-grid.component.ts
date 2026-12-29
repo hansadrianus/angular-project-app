@@ -1,5 +1,6 @@
-import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { Task } from '../../models/project.model';
+import '../../ui5-elements';
 import { ProjectStoreService } from '../../services/project-store.service';
 import { d2s, fmt, s2d, taskStatus } from '../../utils/date-utils';
 
@@ -17,6 +18,7 @@ interface ColumnResizeState {
 
 @Component({
   selector: 'app-task-grid',
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
   template: `
     <div class="overflow-x-auto border-b-2 border-r border-slate-300 select-none">
       <div #taskTable class="w-full min-w-[920px]" role="table" aria-label="Project tasks">
@@ -95,26 +97,26 @@ interface ColumnResizeState {
               (dblclick)="startEdit(t, 'name')"
             >
               @if (isSum) {
-                <button
-                  type="button"
+                <ui5-button
+
                   [attr.aria-label]="(t.collapsed ? 'Expand ' : 'Collapse ') + t.name"
                   [attr.aria-expanded]="!t.collapsed"
                   class="w-4 h-4 mr-1 text-slate-500 hover:text-slate-800 flex items-center justify-center shrink-0"
                   (click)="toggleCollapse($event, t.uid)"
                 >
                   {{ t.collapsed ? '▸' : '▾' }}
-                </button>
+                </ui5-button>
               } @else {
                 <span class="w-4 mr-1 shrink-0"></span>
               }
 
               @if (isEditing(t.uid, 'name')) {
-                <input
+                <ui5-input
                   #editInput
-                  type="text"
+                  type="Text"
                   [value]="editing()?.value"
-                  (blur)="commitEdit(t, editInput.value)"
-                  (keydown.enter)="commitEdit(t, editInput.value)"
+                  (blur)="commitEdit(t, $any(editInput).value)"
+                  (keydown.enter)="commitEdit(t, $any(editInput).value)"
                   (keydown.escape)="cancelEdit()"
                   class="w-full h-[22px] px-1 text-xs border border-blue-500 rounded outline-none bg-white"
                   (click)="$event.stopPropagation()"
@@ -127,13 +129,13 @@ interface ColumnResizeState {
             <!-- Duration -->
             <div role="cell" class="min-w-0 overflow-hidden whitespace-nowrap p-1.5" (click)="!isSum && startEdit(t, 'dur')">
               @if (isEditing(t.uid, 'dur')) {
-                <input
+                <ui5-input
                   #durInput
-                  type="number"
+                  type="Number"
                   min="0"
                   [value]="editing()?.value"
-                  (blur)="commitEdit(t, durInput.value)"
-                  (keydown.enter)="commitEdit(t, durInput.value)"
+                  (blur)="commitEdit(t, $any(durInput).value)"
+                  (keydown.enter)="commitEdit(t, $any(durInput).value)"
                   (keydown.escape)="cancelEdit()"
                   class="w-full h-[22px] px-1 text-xs border border-blue-500 rounded outline-none bg-white"
                   (click)="$event.stopPropagation()"
@@ -146,16 +148,16 @@ interface ColumnResizeState {
             <!-- Plan Start -->
             <div role="cell" class="min-w-0 overflow-hidden whitespace-nowrap p-1.5" (click)="!isSum && startEdit(t, 'start')">
               @if (isEditing(t.uid, 'start')) {
-                <input
+                <ui5-date-picker
                   #startInputEl
-                  type="date"
+                  value-format="yyyy-MM-dd"
                   [value]="editing()?.value"
-                  (blur)="commitEdit(t, startInputEl.value)"
-                  (keydown.enter)="commitEdit(t, startInputEl.value)"
+                  (blur)="commitEdit(t, $any(startInputEl).value)"
+                  (keydown.enter)="commitEdit(t, $any(startInputEl).value)"
                   (keydown.escape)="cancelEdit()"
                   class="w-full h-[22px] px-0.5 text-xs border border-blue-500 rounded outline-none bg-white"
                   (click)="$event.stopPropagation()"
-                />
+                ></ui5-date-picker>
               } @else {
                 <span>{{ formatShortDate(t.start) }}</span>
               }
@@ -169,16 +171,16 @@ interface ColumnResizeState {
             <!-- Actual Start -->
             <div role="cell" class="min-w-0 overflow-hidden whitespace-nowrap p-1.5" (click)="!isSum && startEdit(t, 'actualStart')">
               @if (isEditing(t.uid, 'actualStart')) {
-                <input
+                <ui5-date-picker
                   #actStartInput
-                  type="date"
+                  value-format="yyyy-MM-dd"
                   [value]="editing()?.value"
-                  (blur)="commitEdit(t, actStartInput.value)"
-                  (keydown.enter)="commitEdit(t, actStartInput.value)"
+                  (blur)="commitEdit(t, $any(actStartInput).value)"
+                  (keydown.enter)="commitEdit(t, $any(actStartInput).value)"
                   (keydown.escape)="cancelEdit()"
                   class="w-full h-[22px] px-0.5 text-xs border border-blue-500 rounded outline-none bg-white"
                   (click)="$event.stopPropagation()"
-                />
+                ></ui5-date-picker>
               } @else {
                 <span [class.text-slate-400]="!t.actualStart">{{ t.actualStart ? formatStringDate(t.actualStart) : '—' }}</span>
               }
@@ -187,16 +189,16 @@ interface ColumnResizeState {
             <!-- Actual End -->
             <div role="cell" class="min-w-0 overflow-hidden whitespace-nowrap p-1.5" (click)="!isSum && startEdit(t, 'actualEnd')">
               @if (isEditing(t.uid, 'actualEnd')) {
-                <input
+                <ui5-date-picker
                   #actEndInput
-                  type="date"
+                  value-format="yyyy-MM-dd"
                   [value]="editing()?.value"
-                  (blur)="commitEdit(t, actEndInput.value)"
-                  (keydown.enter)="commitEdit(t, actEndInput.value)"
+                  (blur)="commitEdit(t, $any(actEndInput).value)"
+                  (keydown.enter)="commitEdit(t, $any(actEndInput).value)"
                   (keydown.escape)="cancelEdit()"
                   class="w-full h-[22px] px-0.5 text-xs border border-blue-500 rounded outline-none bg-white"
                   (click)="$event.stopPropagation()"
-                />
+                ></ui5-date-picker>
               } @else {
                 <span [class.text-slate-400]="!t.actualEnd">{{ t.actualEnd ? formatStringDate(t.actualEnd) : '—' }}</span>
               }
@@ -205,12 +207,12 @@ interface ColumnResizeState {
             <!-- Predecessors -->
             <div role="cell" class="min-w-0 overflow-hidden whitespace-nowrap p-1.5" (click)="!isSum && startEdit(t, 'preds')">
               @if (isEditing(t.uid, 'preds')) {
-                <input
+                <ui5-input
                   #predInput
-                  type="text"
+                  type="Text"
                   [value]="editing()?.value"
-                  (blur)="commitEdit(t, predInput.value)"
-                  (keydown.enter)="commitEdit(t, predInput.value)"
+                  (blur)="commitEdit(t, $any(predInput).value)"
+                  (keydown.enter)="commitEdit(t, $any(predInput).value)"
                   (keydown.escape)="cancelEdit()"
                   class="w-full h-[22px] px-1 text-xs border border-blue-500 rounded outline-none bg-white"
                   (click)="$event.stopPropagation()"
@@ -223,14 +225,14 @@ interface ColumnResizeState {
             <!-- % Complete -->
             <div role="cell" class="min-w-0 p-1.5" (click)="!isSum && startEdit(t, 'prog')">
               @if (isEditing(t.uid, 'prog')) {
-                <input
+                <ui5-input
                   #progInput
-                  type="number"
+                  type="Number"
                   min="0"
                   max="100"
                   [value]="editing()?.value"
-                  (blur)="commitEdit(t, progInput.value)"
-                  (keydown.enter)="commitEdit(t, progInput.value)"
+                  (blur)="commitEdit(t, $any(progInput).value)"
+                  (keydown.enter)="commitEdit(t, $any(progInput).value)"
                   (keydown.escape)="cancelEdit()"
                   class="w-full h-[22px] px-1 text-xs border border-blue-500 rounded outline-none bg-white"
                   (click)="$event.stopPropagation()"

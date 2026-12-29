@@ -2,6 +2,11 @@
 
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.1.8.
 
+The shared application shell and workspace controls use UI5 Web Components,
+including buttons, inputs, selects, checkboxes, and date pickers. The Horizon
+theme follows the system, light, or dark preference selected in the application.
+The shell uses system fonts rather than downloading UI5 fonts, so it remains usable offline.
+
 ## PDF editor
 
 The PDF editor processes files on your device. Upload a PDF, add text or a typed

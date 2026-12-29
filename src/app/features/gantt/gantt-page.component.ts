@@ -1,5 +1,6 @@
-import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import '../../ui5-elements';
 import { DashboardModalComponent } from './dashboard-modal.component';
 import { GanttComponent } from './gantt.component';
 import { HolidaysModalComponent } from './holidays-modal.component';
@@ -10,6 +11,7 @@ import { ProjectStoreService } from '../../services/project-store.service';
 
 @Component({
   selector: 'app-gantt-page',
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
   host: { '(window:keydown)': 'onWindowKeydown($event)' },
   imports: [
     TaskGridComponent,

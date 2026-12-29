@@ -1,11 +1,13 @@
-import { Component, computed, ElementRef, OnDestroy, signal, viewChild } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, computed, ElementRef, OnDestroy, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import '../../ui5-elements';
 import { getDocument, type PDFDocumentLoadingTask, type PDFDocumentProxy, type RenderTask } from 'pdfjs-dist';
 import { exportPdf, loadDraft, mergePdfs, movePdfPage, type PdfDraft, type PdfOverlay, saveDraft } from './pdf-document';
 
 @Component({
   selector: 'app-pdf',
   imports: [RouterLink],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './pdf.component.html',
   styleUrl: './pdf.component.css',
 })
@@ -253,16 +255,17 @@ export class PdfComponent implements OnDestroy {
   }
 
   updateText(event: Event): void {
-    this.update({ text: (event.target as HTMLInputElement).value });
+    this.update({ text: (event.target as HTMLElement & { value: string }).value });
   }
 
   updateCover(event: Event): void {
-    this.update({ cover: (event.target as HTMLInputElement).checked });
+    this.update({ cover: (event.target as HTMLElement & { checked: boolean }).checked });
   }
 
   updateNumber(key: 'x' | 'y' | 'width' | 'fontSize', event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const number = input.valueAsNumber;
+    const input = event.target as HTMLElement & { value: string };
+    if (!input.value.trim()) return;
+    const number = Number(input.value);
     if (!Number.isFinite(number)) return;
     const min = key === 'fontSize' ? 6 : key === 'width' ? 1 : 0;
     const max = key === 'fontSize' ? 72 : key === 'width' ? 100 : 99;

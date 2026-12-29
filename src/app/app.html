@@ -1,9 +1,12 @@
+<ui5-shellbar>
+  <ui5-shellbar-branding slot="branding">ProjectFlow</ui5-shellbar-branding>
+</ui5-shellbar>
 <router-outlet />
 <label class="theme-control">
   <span>Theme</span>
-  <select aria-label="Theme" [value]="themeService.theme()" (change)="onThemeChange($event)">
-    <option value="system">System</option>
-    <option value="light">Light</option>
-    <option value="dark">Dark</option>
-  </select>
+  <ui5-select aria-label="Theme" [value]="themeService.theme()" (change)="onThemeChange($event)">
+    <ui5-option value="system">System</ui5-option>
+    <ui5-option value="light">Light</ui5-option>
+    <ui5-option value="dark">Dark</ui5-option>
+  </ui5-select>
 </label>

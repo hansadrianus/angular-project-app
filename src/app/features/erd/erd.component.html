@@ -10,10 +10,10 @@
       <span class="breadcrumb">/ ERD Designer</span>
     </div>
     <div class="erd-actions">
-      <button type="button" class="primary" (click)="addEntity()">+ Add entity</button>
-      <button type="button" (click)="openRelationshipEditor()">Add relationship</button>
-      <button type="button" (click)="triggerImport()">Import JSON</button>
-      <button type="button" (click)="exportJson()">Export JSON</button>
+      <ui5-button  class="primary" design="Emphasized" (click)="addEntity()">+ Add entity</ui5-button>
+      <ui5-button  (click)="openRelationshipEditor()">Add relationship</ui5-button>
+      <ui5-button  (click)="triggerImport()">Import JSON</ui5-button>
+      <ui5-button  (click)="exportJson()">Export JSON</ui5-button>
     </div>
   </header>
 
@@ -106,13 +106,13 @@
                 {{ field.name }}: {{ field.dataType }}
               </div>
             }
-            <button
-              type="button"
+            <ui5-button
+
               class="connection-handle"
               [attr.aria-label]="'Start relationship from ' + entity.name"
               (mousedown)="$event.stopPropagation()"
               (pointerdown)="startConnection(entity.id, $event)"
-            ></button>
+            ></ui5-button>
           </article>
         }
       }
@@ -120,8 +120,8 @@
       @for (relationship of store.document().relationships; track relationship.id) {
         @if (selectedRelationshipId() === relationship.id) {
           @for (endpoint of relationshipEndpoints; track endpoint) {
-            <button
-              type="button"
+            <ui5-button
+
               class="relationship-endpoint-handle"
               [attr.aria-label]="endpointSideLabel(relationship, endpoint)"
               [attr.data-relationship-id]="relationship.id"
@@ -130,7 +130,7 @@
               [style.top.px]="relationshipEndpointFor(relationship, endpoint).y"
               (pointerdown)="startEndpointDrag(relationship.id, endpoint, $event)"
               (keydown)="onEndpointKeydown($event, relationship.id, endpoint)"
-            ></button>
+            ></ui5-button>
           }
         }
       }
@@ -141,59 +141,59 @@
     <section class="relationship-editor" aria-label="Relationship editor">
       <div class="relationship-heading">
         <h2>Relationship</h2>
-        <button type="button" aria-label="Close relationship editor" (click)="relationshipEditor.set(false)">✕</button>
+        <ui5-button  aria-label="Close relationship editor" (click)="relationshipEditor.set(false)">✕</ui5-button>
       </div>
       <label>From entity
-        <select [value]="sourceEntityId()" (change)="onSourceEntityChange($any($event.target).value)">
+        <ui5-select [value]="sourceEntityId()" (change)="onSourceEntityChange($any($event.target).value)">
           @for (entity of store.document().entities; track entity.id) {
-            <option [value]="entity.id">{{ entity.name }}</option>
+            <ui5-option [value]="entity.id">{{ entity.name }}</ui5-option>
           }
-        </select>
+        </ui5-select>
       </label>
       <label>From field
-        <select [value]="sourceFieldId()" (change)="sourceFieldId.set($any($event.target).value)">
+        <ui5-select [value]="sourceFieldId()" (change)="sourceFieldId.set($any($event.target).value)">
           @for (entity of store.document().entities; track entity.id) {
             @if (entity.id === sourceEntityId()) {
               @for (field of entity.fields; track field.id) {
-                <option [value]="field.id">{{ field.name }}</option>
+                <ui5-option [value]="field.id">{{ field.name }}</ui5-option>
               }
             }
           }
-        </select>
+        </ui5-select>
       </label>
       <label>To entity
-        <select [value]="targetEntityId()" (change)="onTargetEntityChange($any($event.target).value)">
+        <ui5-select [value]="targetEntityId()" (change)="onTargetEntityChange($any($event.target).value)">
           @for (entity of store.document().entities; track entity.id) {
-            <option [value]="entity.id">{{ entity.name }}</option>
+            <ui5-option [value]="entity.id">{{ entity.name }}</ui5-option>
           }
-        </select>
+        </ui5-select>
       </label>
       <label>To field
-        <select [value]="targetFieldId()" (change)="targetFieldId.set($any($event.target).value)">
+        <ui5-select [value]="targetFieldId()" (change)="targetFieldId.set($any($event.target).value)">
           @for (entity of store.document().entities; track entity.id) {
             @if (entity.id === targetEntityId()) {
               @for (field of entity.fields; track field.id) {
-                <option [value]="field.id">{{ field.name }}</option>
+                <ui5-option [value]="field.id">{{ field.name }}</ui5-option>
               }
             }
           }
-        </select>
+        </ui5-select>
       </label>
       <label>From multiplicity
-        <select [value]="sourceMultiplicity()" (change)="setDraftMultiplicity('source', $event)">
+        <ui5-select [value]="sourceMultiplicity()" (change)="setDraftMultiplicity('source', $event)">
           @for (multiplicity of multiplicities; track multiplicity) {
-            <option [value]="multiplicity">{{ multiplicity }}</option>
+            <ui5-option [value]="multiplicity">{{ multiplicity }}</ui5-option>
           }
-        </select>
+        </ui5-select>
       </label>
       <label>To multiplicity
-        <select [value]="targetMultiplicity()" (change)="setDraftMultiplicity('target', $event)">
+        <ui5-select [value]="targetMultiplicity()" (change)="setDraftMultiplicity('target', $event)">
           @for (multiplicity of multiplicities; track multiplicity) {
-            <option [value]="multiplicity">{{ multiplicity }}</option>
+            <ui5-option [value]="multiplicity">{{ multiplicity }}</ui5-option>
           }
-        </select>
+        </ui5-select>
       </label>
-      <button type="button" class="primary" (click)="createRelationship()">Create relationship</button>
+      <ui5-button  class="primary" design="Emphasized" (click)="createRelationship()">Create relationship</ui5-button>
 
       @if (store.document().relationships.length) {
         <div class="relationship-list">
@@ -202,18 +202,18 @@
               <strong>{{ relationshipDescription(relationship) }}</strong>
               @for (endpoint of relationshipEndpoints; track endpoint) {
                 <label>{{ endpoint === 'source' ? 'From' : 'To' }} multiplicity
-                  <select
+                  <ui5-select
                     [attr.aria-label]="relationshipDescription(relationship) + ' ' + endpoint + ' multiplicity'"
                     [value]="relationshipMultiplicity(relationship, endpoint)"
                     (change)="setRelationshipMultiplicity(relationship.id, endpoint, $event)"
                   >
                     @for (multiplicity of multiplicities; track multiplicity) {
-                      <option [value]="multiplicity">{{ multiplicity }}</option>
+                      <ui5-option [value]="multiplicity">{{ multiplicity }}</ui5-option>
                     }
-                  </select>
+                  </ui5-select>
                 </label>
               }
-              <button type="button" (click)="deleteRelationship(relationship.id)">Delete</button>
+              <ui5-button  (click)="deleteRelationship(relationship.id)">Delete</ui5-button>
             </div>
           }
         </div>
@@ -237,54 +237,54 @@
       >
         <div class="entity-editor-heading">
           <h2 id="entity-editor-title">Edit entity</h2>
-          <button type="button" aria-label="Close entity editor" (click)="closeEntityEditor()">✕</button>
+          <ui5-button  aria-label="Close entity editor" (click)="closeEntityEditor()">✕</ui5-button>
         </div>
         <label class="entity-name-editor">
           Entity name
-          <input
+          <ui5-input
             autofocus
             aria-label="Edit entity name"
             [value]="entity.name"
             (change)="onEntityName(entity.id, $event)"
-          />
+          ></ui5-input>
         </label>
         <div class="entity-fields-editor">
           <h3>Fields</h3>
           @for (field of entity.fields; track field.id) {
             <div class="editable-field" [attr.aria-label]="'Edit field ' + field.name">
               <div class="field-row">
-                <input
+                <ui5-input
                   [attr.aria-label]="'Field name: ' + field.name"
                   [value]="field.name"
                   (change)="updateField(entity.id, field.id, 'name', $event)"
-                />
-                <select
+                ></ui5-input>
+                <ui5-select
                   [attr.aria-label]="'Field type: ' + field.name"
                   [value]="field.dataType"
                   (change)="updateField(entity.id, field.id, 'dataType', $event)"
                 >
                   @for (type of dataTypes; track type) {
-                    <option [value]="type">{{ type }}</option>
+                    <ui5-option [value]="type">{{ type }}</ui5-option>
                   }
-                </select>
-                <button
-                  type="button"
+                </ui5-select>
+                <ui5-button
+
                   [attr.aria-label]="'Delete field ' + field.name"
                   (click)="deleteField(entity.id, field.id)"
-                >Delete</button>
+                >Delete</ui5-button>
               </div>
               <div class="field-flags">
-                <label><input type="checkbox" [checked]="field.primaryKey" (change)="updateField(entity.id, field.id, 'primaryKey', $event)" /> PK</label>
-                <label><input type="checkbox" [checked]="field.foreignKey" (change)="updateField(entity.id, field.id, 'foreignKey', $event)" /> FK</label>
-                <label><input type="checkbox" [checked]="field.nullable" (change)="updateField(entity.id, field.id, 'nullable', $event)" /> Nullable</label>
-                <label><input type="checkbox" [checked]="field.unique" (change)="updateField(entity.id, field.id, 'unique', $event)" /> Unique</label>
+                <ui5-checkbox [checked]="field.primaryKey" (change)="updateField(entity.id, field.id, 'primaryKey', $event)" text="PK"></ui5-checkbox>
+                <ui5-checkbox [checked]="field.foreignKey" (change)="updateField(entity.id, field.id, 'foreignKey', $event)" text="FK"></ui5-checkbox>
+                <ui5-checkbox [checked]="field.nullable" (change)="updateField(entity.id, field.id, 'nullable', $event)" text="Nullable"></ui5-checkbox>
+                <ui5-checkbox [checked]="field.unique" (change)="updateField(entity.id, field.id, 'unique', $event)" text="Unique"></ui5-checkbox>
               </div>
             </div>
           }
-          <button type="button" (click)="addField(entity.id)">+ Add field</button>
+          <ui5-button  (click)="addField(entity.id)">+ Add field</ui5-button>
         </div>
         <div class="entity-editor-footer">
-          <button type="button" class="primary" (click)="closeEntityEditor()">Done</button>
+          <ui5-button  class="primary" design="Emphasized" (click)="closeEntityEditor()">Done</ui5-button>
         </div>
       </section>
     </section>
@@ -299,24 +299,24 @@
       (click)="$event.stopPropagation()"
     >
       @if (context.kind === 'canvas') {
-        <button
-          type="button"
+        <ui5-button
+
           role="menuitem"
           (click)="createEntityAt(context.canvasX!, context.canvasY!); closeMenu()"
-        >Create entity here</button>
-        <button type="button" role="menuitem" (click)="openRelationshipEditor(); closeMenu()">Add relationship</button>
+        >Create entity here</ui5-button>
+        <ui5-button  role="menuitem" (click)="openRelationshipEditor(); closeMenu()">Add relationship</ui5-button>
       } @else if (context.kind === 'entity') {
-        <button type="button" role="menuitem" (click)="editEntity(context.entityId); closeMenu()">Edit entity</button>
-        <button type="button" role="menuitem" (click)="addField(context.entityId); closeMenu()">Add field</button>
-        <button type="button" role="menuitem" (click)="copyEntity(context.entityId); closeMenu()">Copy entity</button>
-        <button type="button" role="menuitem" (click)="openRelationshipEditor(context.entityId); closeMenu()">Add relationship</button>
-        <button type="button" role="menuitem" class="danger" (click)="deleteEntity(context.entityId); closeMenu()">Delete</button>
+        <ui5-button  role="menuitem" (click)="editEntity(context.entityId); closeMenu()">Edit entity</ui5-button>
+        <ui5-button  role="menuitem" (click)="addField(context.entityId); closeMenu()">Add field</ui5-button>
+        <ui5-button  role="menuitem" (click)="copyEntity(context.entityId); closeMenu()">Copy entity</ui5-button>
+        <ui5-button  role="menuitem" (click)="openRelationshipEditor(context.entityId); closeMenu()">Add relationship</ui5-button>
+        <ui5-button  role="menuitem" class="danger" design="Negative" (click)="deleteEntity(context.entityId); closeMenu()">Delete</ui5-button>
       } @else {
-        <button type="button" role="menuitem" (click)="addField(context.entityId); closeMenu()">Add field</button>
-        <button type="button" role="menuitem" (click)="copyField(context.entityId, context.fieldId!); closeMenu()">Copy field</button>
-        <button type="button" role="menuitem" (click)="moveField(context.entityId, context.fieldId!, -1); closeMenu()">Move up</button>
-        <button type="button" role="menuitem" (click)="moveField(context.entityId, context.fieldId!, 1); closeMenu()">Move down</button>
-        <button type="button" role="menuitem" class="danger" (click)="deleteField(context.entityId, context.fieldId!); closeMenu()">Delete</button>
+        <ui5-button  role="menuitem" (click)="addField(context.entityId); closeMenu()">Add field</ui5-button>
+        <ui5-button  role="menuitem" (click)="copyField(context.entityId, context.fieldId!); closeMenu()">Copy field</ui5-button>
+        <ui5-button  role="menuitem" (click)="moveField(context.entityId, context.fieldId!, -1); closeMenu()">Move up</ui5-button>
+        <ui5-button  role="menuitem" (click)="moveField(context.entityId, context.fieldId!, 1); closeMenu()">Move down</ui5-button>
+        <ui5-button  role="menuitem" class="danger" design="Negative" (click)="deleteField(context.entityId, context.fieldId!); closeMenu()">Delete</ui5-button>
       }
     </div>
   }
