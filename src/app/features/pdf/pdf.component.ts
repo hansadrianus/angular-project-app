@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, computed, ElementRef, OnDestroy, signal, viewChild } from '@angular/core';
+import { AfterViewInit, Component, CUSTOM_ELEMENTS_SCHEMA, computed, ElementRef, OnDestroy, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import '../../ui5-elements';
 import { getDocument, type PDFDocumentLoadingTask, type PDFDocumentProxy, type RenderTask } from 'pdfjs-dist';
@@ -11,7 +11,7 @@ import { exportPdf, loadDraft, mergePdfs, movePdfPage, type PdfDraft, type PdfOv
   templateUrl: './pdf.component.html',
   styleUrl: './pdf.component.css',
 })
-export class PdfComponent implements OnDestroy {
+export class PdfComponent implements AfterViewInit, OnDestroy {
   readonly pageCanvas = viewChild.required<ElementRef<HTMLCanvasElement>>('pageCanvas');
   readonly signatureCanvas = viewChild.required<ElementRef<HTMLCanvasElement>>('signatureCanvas');
   readonly uploadInput = viewChild.required<ElementRef<HTMLInputElement>>('uploadInput');
@@ -27,6 +27,8 @@ export class PdfComponent implements OnDestroy {
   readonly error = signal('');
   readonly busy = signal(false);
   readonly previewScale = signal(1);
+  readonly mobilePanel = signal<'preview' | 'tools'>('preview');
+  private previewObserver?: ResizeObserver;
   private bytes: ArrayBuffer | null = null;
   private pdf: PDFDocumentProxy | null = null;
   private loadingTask: PDFDocumentLoadingTask | null = null;
@@ -35,6 +37,17 @@ export class PdfComponent implements OnDestroy {
   private drawing = false;
   private hasDrawing = false;
   private drag: { pointerId: number; id: string; startX: number; startY: number; x: number; y: number; pageWidth: number; pageHeight: number } | null = null;
+
+  ngAfterViewInit(): void {
+    if (typeof ResizeObserver === 'undefined') return;
+    const canvas = this.pageCanvas().nativeElement;
+    this.previewObserver = new ResizeObserver(() => {
+      if (canvas.clientWidth && canvas.width) {
+        this.previewScale.set(1.2 * canvas.clientWidth / canvas.width);
+      }
+    });
+    this.previewObserver.observe(canvas);
+  }
 
   async upload(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
@@ -365,6 +378,7 @@ export class PdfComponent implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.previewObserver?.disconnect();
     this.renderVersion++;
     this.renderTask?.cancel();
     void this.loadingTask?.destroy();

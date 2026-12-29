@@ -17,6 +17,23 @@ body {
   background: #f1f5f9;
 }
 
+/* Date editor may spill over neighbouring cells so the value and calendar icon stay visible. */
+.cell-date-picker {
+  position: relative;
+  z-index: 20;
+  display: block;
+  width: 140px;
+  height: 26px;
+  margin-top: -5px;
+}
+
+.palette-items { display: contents; }
+.palette-mobile-hint { display: none; }
+@media (max-width: 700px) {
+  .palette-items { display: flex; gap: 4px; overflow-x: auto; }
+  .palette-mobile-hint { display: block; margin: 0 4px 4px; color: #334155; font-size: 12px; }
+}
+
 html[data-theme='dark'] body {
   background: #0f172a;
 }
@@ -104,6 +121,7 @@ html[data-theme='dark']
     .destination-card p,
     .operation-status,
     .shape-palette h3,
+    .palette-mobile-hint,
     .sd-palette h3,
     .sd-help,
     .sd-search,
@@ -338,4 +356,41 @@ html[data-theme='dark'] app-root .bg-slate-900 {
 
 html[data-theme='dark'] app-root .text-white {
   color: #fff;
+}
+
+/* Touch: drag diagram items instead of scrolling; no iOS callout on long press. */
+.flow-node,
+.swimlane-header,
+.canvas-node,
+.relationship-hit-area {
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+
+/* Phones: context menus open as bottom sheets. */
+@media (max-width: 700px) {
+  .flow-context-menu,
+  .context-menu,
+  .sd-menu {
+    left: 8px !important;
+    right: 8px !important;
+    top: auto !important;
+    bottom: 8px !important;
+    max-height: 60vh;
+  }
+
+  /* Header actions scroll sideways instead of shrinking. */
+  .flowchart-actions ui5-button {
+    flex: none;
+  }
+
+  .operation-status:empty {
+    display: none;
+  }
+
+  .flow-context-menu ui5-button,
+  .context-menu ui5-button,
+  .sd-menu ui5-button {
+    height: 44px;
+  }
 }

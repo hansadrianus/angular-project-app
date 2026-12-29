@@ -1,4 +1,12 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, inject, signal, viewChild } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import '../../ui5-elements';
 import { DashboardModalComponent } from './dashboard-modal.component';
@@ -27,12 +35,28 @@ export class GanttPageComponent {
   readonly store = inject(ProjectStoreService);
   private excelService = inject(ExcelService);
   private captureService = inject(CaptureService);
+  private changeDetector = inject(ChangeDetectorRef);
 
   readonly ganttRef = viewChild<GanttComponent>('ganttComp');
+  readonly taskGrid = viewChild<TaskGridComponent>('taskGrid');
   readonly importFileInput = viewChild<ElementRef<HTMLInputElement>>('importFileInput');
 
   readonly isGanttImageExporting = signal(false);
   readonly isExcelExporting = signal(false);
+  readonly mobileView = signal<'tasks' | 'timeline'>('tasks');
+  readonly mobileActionsOpen = signal(false);
+  readonly mobileViews = [
+    { id: 'tasks', label: 'Tasks' },
+    { id: 'timeline', label: 'Timeline' },
+  ] as const;
+
+  /** The timeline must be rendered to be captured, so phones switch to it first. */
+  private showTimelineForCapture(): void {
+    if (window.matchMedia?.('(max-width: 767px)').matches && this.mobileView() !== 'timeline') {
+      this.mobileView.set('timeline');
+      this.changeDetector.detectChanges();
+    }
+  }
 
   onAddTask(): void {
     this.store.addTask();
@@ -52,6 +76,11 @@ export class GanttPageComponent {
 
   onOutdent(): void {
     this.store.outdent();
+  }
+
+  onMoveTask(direction: -1 | 1): void {
+    const uid = this.store.selectedUid();
+    if (uid !== null) this.taskGrid()?.moveTask(uid, direction);
   }
 
   onUndo(): void {
@@ -147,6 +176,7 @@ export class GanttPageComponent {
     if (this.isExcelExporting() || this.isGanttImageExporting()) return;
     this.isExcelExporting.set(true);
     try {
+      this.showTimelineForCapture();
       const ganttElem = this.ganttRef()?.ganttCaptureElement()?.nativeElement;
       await this.excelService.exportProject(
         this.store.state(),
@@ -166,6 +196,7 @@ export class GanttPageComponent {
     this.isGanttImageExporting.set(true);
 
     try {
+      this.showTimelineForCapture();
       const ganttElement = this.ganttRef()?.ganttCaptureElement()?.nativeElement;
       if (!ganttElement) {
         throw new Error('Gantt timeline is unavailable');

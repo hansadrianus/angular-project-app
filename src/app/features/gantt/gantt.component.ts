@@ -63,8 +63,9 @@ interface DepArrow {
       #ganttWrap
       class="gantt-wrap overflow-x-auto relative select-none bg-white min-h-[300px]"
       (click)="onWrapClick($event)"
-      (mousemove)="onMouseMove($event)"
-      (mouseup)="onMouseUp()"
+      (pointermove)="onDragMove($event)"
+      (pointerup)="onDragEnd()"
+      (pointercancel)="onDragEnd()"
     >
       <div [style.width.px]="totalWidth()">
         <!-- 1. Dual-tier Gantt Header -->
@@ -73,10 +74,10 @@ interface DepArrow {
           <div class="flex h-[22px] border-b border-slate-300 bg-slate-200">
             @for (m of monthGroups(); track m.label) {
               <div
-                class="text-center py-0.5 px-2 border-r border-slate-300 text-[11px] font-bold text-slate-700 truncate"
+                class="shrink-0 border-r border-slate-300 text-[11px] font-bold text-slate-700"
                 [style.width.px]="m.width"
               >
-                {{ m.label }}
+                <span class="sticky left-0 inline-block px-2 py-0.5 bg-slate-200">{{ m.label }}</span>
               </div>
             }
           </div>
@@ -247,7 +248,7 @@ interface DepArrow {
                   [attr.aria-label]="getTaskBarAccessibleLabel(t)"
                   aria-keyshortcuts="ArrowLeft ArrowRight Shift+ArrowLeft Shift+ArrowRight"
                   title="Move planned start one calendar day with ArrowLeft/Right; change duration one day with Shift+ArrowLeft/Right"
-                  class="absolute h-[14px] rounded z-10 cursor-grab flex overflow-hidden shadow-sm"
+                  class="absolute h-[14px] rounded z-10 cursor-grab touch-none flex overflow-hidden shadow-sm"
                   [style.left.px]="bX"
                   [style.top.px]="y"
                   [style.width.px]="bW"
@@ -255,7 +256,7 @@ interface DepArrow {
                   [class.bg-red-600]="isOverdue"
                   [class.ring-2]="isSel"
                   [class.ring-blue-400]="isSel"
-                  (mousedown)="onBarMouseDown($event, t)"
+                  (pointerdown)="onBarPointerDown($event, t)"
                   (keydown)="onTaskBarKeydown($event, t.uid)"
                 >
                   <!-- Progress Fill -->
@@ -268,13 +269,13 @@ interface DepArrow {
 
                   <!-- Resize Handle Left -->
                   <div
-                    class="absolute left-0 top-0 bottom-0 w-2 cursor-ew-resize hover:bg-black/20"
-                    (mousedown)="onResizeMouseDown($event, t, 'l')"
+                    class="absolute left-0 top-0 bottom-0 w-2 cursor-ew-resize hover:bg-black/20 pointer-coarse:w-3"
+                    (pointerdown)="onResizePointerDown($event, t, 'l')"
                   ></div>
                   <!-- Resize Handle Right -->
                   <div
-                    class="absolute right-0 top-0 bottom-0 w-2 cursor-ew-resize hover:bg-black/20"
-                    (mousedown)="onResizeMouseDown($event, t, 'r')"
+                    class="absolute right-0 top-0 bottom-0 w-2 cursor-ew-resize hover:bg-black/20 pointer-coarse:w-3"
+                    (pointerdown)="onResizePointerDown($event, t, 'r')"
                   ></div>
                 </div>
               }
@@ -307,7 +308,7 @@ interface DepArrow {
         @let fullDate = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
 
         <div
-          class="fixed z-50 bg-white border border-slate-300 rounded-lg shadow-xl p-3 w-[270px] text-xs"
+          class="day-popover fixed z-50 bg-white border border-slate-300 rounded-lg shadow-xl p-3 w-[270px] text-xs"
           [style.left.px]="p.x"
           [style.top.px]="p.y"
           (click)="$event.stopPropagation()"
@@ -736,7 +737,8 @@ export class GanttComponent {
 
   // --- Bar drag & resize ---
 
-  onBarMouseDown(e: MouseEvent, t: Task): void {
+  onBarPointerDown(e: PointerEvent, t: Task): void {
+    if (e.button !== 0) return;
     if (this.store.linkMode()) {
       this.store.handleLinkTask(t.uid);
       return;
@@ -752,10 +754,12 @@ export class GanttComponent {
       dur0: t.dur,
       moved: false
     });
+    (e.currentTarget as Element).setPointerCapture(e.pointerId);
     e.preventDefault();
   }
 
-  onResizeMouseDown(e: MouseEvent, t: Task, mode: 'l' | 'r'): void {
+  onResizePointerDown(e: PointerEvent, t: Task, mode: 'l' | 'r'): void {
+    if (e.button !== 0) return;
     e.stopPropagation();
     if (!t.start) return;
 
@@ -767,10 +771,11 @@ export class GanttComponent {
       dur0: t.dur,
       moved: false
     });
+    (e.currentTarget as Element).setPointerCapture(e.pointerId);
     e.preventDefault();
   }
 
-  onMouseMove(e: MouseEvent): void {
+  onDragMove(e: PointerEvent): void {
     const d = this.drag();
     if (!d) return;
 
@@ -794,7 +799,7 @@ export class GanttComponent {
     }
   }
 
-  onMouseUp(): void {
+  onDragEnd(): void {
     this.drag.set(null);
   }
 }

@@ -46,4 +46,21 @@
 .sd-dialog-actions{display:flex;justify-content:flex-end;gap:6px}
 .sd-dialog-actions ui5-button{font:inherit}
 ui5-button:focus-visible,a:focus-visible,ui5-input:focus-visible,ui5-select:focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}
-@media(max-width:700px){.sd-palette{width:130px}.sd-header{flex-wrap:wrap}.sd-actions{flex-wrap:wrap}.sd-status{flex-basis:100%;text-align:left}}
+.sd-node{-webkit-touch-callout:none}
+@media(max-width:700px){
+  .sd-header{flex-wrap:wrap;gap:4px;padding:6px 8px}
+  .sd-actions{width:100%;flex-wrap:wrap}
+  .sd-actions ui5-button{flex:none}
+  .sd-status{flex-basis:100%;text-align:left}
+  .sd-status:empty{display:none}
+  .sd-workspace{flex-direction:column-reverse}
+  .sd-palette{width:auto;max-height:38%;padding:6px;border-right:0;border-top:1px solid #cbd5e1}
+  .sd-palette h2{display:none}
+  .sd-search span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .sd-import-icons{margin-top:4px}
+  .sd-palette h3{margin:6px 4px 2px}
+  .sd-icon-list{display:flex;gap:4px;overflow-x:auto}
+  .sd-icon-list li{flex:none}
+  .sd-icon{width:88px;min-height:68px;flex-direction:column;justify-content:center;gap:4px;margin:0;font-size:11px;line-height:1.2;text-align:center}
+  .sd-icon-remove{top:2px;right:2px;transform:none}
+}

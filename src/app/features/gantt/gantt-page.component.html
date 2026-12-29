@@ -1,13 +1,21 @@
 <div class="max-w-[1500px] mx-auto bg-white h-[calc(100dvh-44px)] shadow-lg flex flex-col font-sans text-slate-800">
   <!-- Toolbar -->
-  <header class="flex items-center gap-2 p-2 bg-slate-50 border-b border-slate-200 sticky top-0 z-30 flex-wrap">
+  <header class="flex items-center gap-2 p-2 bg-slate-50 border-b border-slate-200 sticky top-0 z-30 flex-wrap max-md:max-h-[40dvh] max-md:overflow-y-auto">
+
     <div class="font-bold text-slate-900 text-sm mr-2 flex items-center gap-1.5">
       <span>📊</span>
       <a routerLink="/" class="hover:text-blue-700">ProjectFlow</a>
     </div>
+    <button type="button" class="hidden max-md:block ml-auto min-h-11 px-3 rounded border border-slate-400 font-semibold"
+      aria-controls="gantt-actions" [attr.aria-expanded]="mobileActionsOpen()"
+      (click)="mobileActionsOpen.update(open => !open)">
+      {{ mobileActionsOpen() ? 'Hide actions' : 'Show all actions' }}
+    </button>
 
+    <div id="gantt-actions" class="flex flex-1 items-center gap-2 flex-wrap max-md:w-full max-md:flex-auto" [class.max-md:hidden]="!mobileActionsOpen()">
+    <p class="hidden max-md:block w-full text-xs text-slate-600">Scroll down for all actions, including zoom, calendar, import and export.</p>
     <!-- Task CRUD & Hierarchy Buttons -->
-    <div class="flex items-center gap-1.5 flex-wrap">
+    <div class="flex items-center gap-1.5 flex-wrap max-md:w-full">
       <ui5-button
 
         class="px-2.5 py-1 bg-white hover:bg-slate-100 border border-slate-300 rounded-md text-xs font-semibold text-slate-700 shadow-sm transition-colors"
@@ -69,6 +77,8 @@
       >
         ↷ Redo
       </ui5-button>
+      <ui5-button class="md:hidden" [disabled]="store.selectedUid() === null" (click)="onMoveTask(-1)">↑ Move up</ui5-button>
+      <ui5-button class="md:hidden" [disabled]="store.selectedUid() === null" (click)="onMoveTask(1)">↓ Move down</ui5-button>
     </div>
 
     <!-- Timeline Zoom Controls -->
@@ -92,10 +102,10 @@
       </ui5-button>
     </div>
 
-    <div class="flex-1"></div>
+    <div class="flex-1 max-md:hidden"></div>
 
     <!-- Calendar, Demo & Modal Triggers -->
-    <div class="flex items-center gap-1.5 flex-wrap">
+    <div class="flex items-center gap-1.5 flex-wrap max-md:w-full">
       <ui5-button
 
         class="px-2.5 py-1 bg-white hover:bg-slate-100 border border-slate-300 rounded-md text-xs font-semibold text-slate-700 shadow-sm transition-colors"
@@ -162,29 +172,58 @@
         (change)="onFileSelected($event)"
       />
     </div>
+    </div>
   </header>
 
   <!-- Hint Bar -->
-  <aside class="px-3 py-1 bg-slate-50 border-b border-slate-200 text-[11px] text-slate-500">
+  <aside class="px-3 py-1 bg-slate-50 border-b border-slate-200 text-[11px] text-slate-500 max-md:hidden">
     Task grid on top, Gantt timeline below · Click any date column or header to Mark as Holiday or Weekend · Drag bars to move/resize · Red columns = holidays, grey = weekends (both non-working for auto-scheduling)
   </aside>
+
+  <!-- Phones show one panel at a time -->
+  <div class="hidden max-md:flex gap-1 p-1 bg-slate-100 border-b border-slate-200" role="group" aria-label="Visible panel">
+    @for (view of mobileViews; track view.id) {
+      <button
+        type="button"
+        class="flex-1 min-h-11 rounded-md text-sm font-semibold"
+        [class.bg-blue-700]="mobileView() === view.id"
+        [class.text-white]="mobileView() === view.id"
+        [attr.aria-pressed]="mobileView() === view.id"
+        (click)="mobileView.set(view.id)"
+      >
+        {{ view.label }}
+      </button>
+    }
+  </div>
+  @if (mobileView() === 'timeline') {
+    <div class="hidden max-md:flex px-2 py-1 bg-slate-50">
+      <ui5-button (click)="onOpenHolidays()">Calendar: holidays &amp; weekends</ui5-button>
+    </div>
+  }
+  <p class="hidden max-md:block px-2 py-1 text-xs text-slate-600 bg-slate-50">
+    @if (mobileView() === 'tasks') {
+      Swipe the task grid sideways to see more columns. Select a task, then use Show all actions to move it.
+    } @else {
+      Swipe the timeline sideways; drag bars to move or resize them. Tap a date to change its calendar.
+    }
+  </p>
 
   <!-- Main Split: Task Grid (top) + Gantt Timeline (bottom) -->
   <main class="flex-1 flex flex-col overflow-auto min-h-0">
     <!-- Task Grid Section -->
-    <section aria-label="Task Grid">
-      <app-task-grid />
+    <section aria-label="Task Grid" [class.max-md:hidden]="mobileView() !== 'tasks'">
+      <app-task-grid #taskGrid />
     </section>
 
     <!-- Gantt Timeline Section -->
-    <section aria-label="Gantt Timeline" class="flex-1 min-h-[350px]">
+    <section aria-label="Gantt Timeline" class="flex-1 min-h-[350px]" [class.max-md:hidden]="mobileView() !== 'timeline'">
       <app-gantt #ganttComp />
     </section>
   </main>
 
   <!-- Status Bar Footer -->
   <footer class="flex items-center gap-4 px-3 py-1.5 bg-slate-50 border-t border-slate-200 text-[11px] text-slate-500 sticky bottom-0 z-20">
-    <span class="flex items-center gap-1">
+    <span class="flex items-center gap-1 max-md:hidden">
       <span>💾</span>
       <span>Saved in browser · {{ store.savedAt() }}</span>
     </span>

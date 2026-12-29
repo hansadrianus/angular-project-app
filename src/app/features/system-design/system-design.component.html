@@ -40,14 +40,14 @@
         <ui5-input type="Search" [value]="search()" (input)="onSearch($event)" placeholder="e.g. SQL" />
       </label>
       <ui5-button  class="sd-import-icons" (click)="triggerIconImport()">Import icons…</ui5-button>
-      <p class="sd-help">Drag an icon onto the canvas, or press it to add.</p>
+      <p class="sd-help">Tap an icon to add it. Swipe each row sideways and scroll the library for more icons.</p>
       @for (group of groups(); track group.category) {
         <h3>{{ group.category === 'Custom' ? 'Custom' : 'Azure · ' + group.category }}</h3>
         <ul class="sd-icon-list">
           @for (icon of group.icons; track icon.id) {
             <li>
-              <ui5-button
-
+              <button
+                type="button"
                 class="sd-icon"
                 draggable="true"
                 [attr.aria-label]="'Add ' + icon.name"
@@ -56,7 +56,7 @@
               >
                 <img [src]="icon.src" alt="" width="32" height="32" draggable="false" />
                 <span>{{ icon.name }}</span>
-              </ui5-button>
+              </button>
               @if (icon.custom) {
                 <ui5-button
 
@@ -78,14 +78,14 @@
     <main
       class="sd-canvas"
       aria-label="System design canvas"
+      appLongPress
       (dragover)="onDragOver($event)"
       (drop)="onDrop($event)"
     >
-      @if (nodes().length === 0) {
-        <p class="sd-hint">Drag icons here to start designing. Right-click components to edit.</p>
-      }
       @if (connectFrom()) {
         <p class="sd-hint sd-hint--active">Select a target component to connect. Esc to cancel.</p>
+      } @else {
+        <p class="sd-hint">Drag components to move them. Right-click or long-press components and connections to edit, connect or delete.</p>
       }
       <svg
         #surface
@@ -139,6 +139,7 @@
             role="button"
             [attr.aria-label]="node.label + '. Arrow keys move, Enter edits, Delete removes, Shift+F10 opens menu.'"
             (pointerdown)="onNodePointerDown(node, $event)"
+            (touchmove)="$event.preventDefault()"
             (pointermove)="onNodePointerMove($event)"
             (pointerup)="onNodePointerUp()"
             (pointercancel)="onNodePointerUp()"

@@ -47,3 +47,28 @@ ui5-date-picker {
   outline: 3px solid #2563eb;
   outline-offset: 2px;
 }
+
+/* Phones: dock in the top bar so it no longer covers content. */
+@media (max-width: 700px) {
+  .theme-control {
+    top: 4px;
+    right: 8px;
+    bottom: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .theme-control span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .theme-control ui5-select {
+    width: 120px;
+  }
+}

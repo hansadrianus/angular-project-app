@@ -12,23 +12,25 @@
       </ui5-button>
     </div>
     <p class="operation-status" role="status" aria-live="polite">{{ operationStatus() }}</p>
-    <ui5-input
+    <input
       #importInput
       data-flowchart-import
       type="file"
       accept=".json,application/json"
       hidden
       (change)="onImport($event)"
-    ></ui5-input>
+    />
   </header>
 
   <main class="flowchart-workspace">
     <aside class="shape-palette" aria-label="Flowchart symbol palette">
       <h2>Shapes</h2>
+      <p class="palette-mobile-hint">Shapes and swimlanes: swipe sideways to see all.</p>
+      <div class="palette-items">
       <h3>Flowchart</h3>
       @for (shape of shapes; track shape.type) {
-        <ui5-button
-
+        <button
+          type="button"
           class="palette-shape"
           [attr.data-shape-type]="shape.type"
           [attr.aria-label]="'Add ' + shape.label + ' shape'"
@@ -43,13 +45,13 @@
             }
           </svg>
           <span>{{ shape.label }}</span>
-        </ui5-button>
+        </button>
       }
 
       <h3>Swimlanes</h3>
       @for (shape of swimlaneShapes; track shape.orientation) {
-        <ui5-button
-
+        <button
+          type="button"
           class="palette-shape"
           [attr.data-add-swimlane]="shape.orientation"
           [attr.aria-label]="'Add ' + shape.label"
@@ -65,20 +67,20 @@
             }
           </svg>
           <span>{{ shape.label }}</span>
-        </ui5-button>
+        </button>
       }
+      </div>
     </aside>
 
     <section
       class="flow-canvas"
       aria-label="Flowchart canvas"
       tabindex="0"
+      appLongPress
       (contextmenu)="onCanvasContextMenu($event)"
       (keydown)="onCanvasKeydown($event)"
       (dragover)="onCanvasDragOver($event)"
       (drop)="onCanvasDrop($event)"
-      (mousemove)="onCanvasMouseMove($event)"
-      (mouseup)="onCanvasMouseUp()"
       (pointermove)="onCanvasPointerMove($event)"
     >
       <div
@@ -88,8 +90,8 @@
         [style.height.px]="canvasHeight()"
       >
         <div class="canvas-hint">
-          Drag symbols onto the canvas or right-click to add them. Drag swimlane headers to move
-          their contents.
+          Tap or drag symbols to add them; right-click or long-press for options. Drag swimlane
+          headers to move their contents.
         </div>
 
         @for (swimlane of store.document().swimlanes; track swimlane.id) {
@@ -137,7 +139,7 @@
                   <ui5-button
 
                     class="lane-label"
-                    [attr.aria-label]="lane.label + ' swimlane; right-click to edit'"
+                    [attr.aria-label]="lane.label + ' swimlane; right-click or long-press for options'"
                     (contextmenu)="onLaneContextMenu($event, lane.id)"
                   >
                     {{ lane.label }}
@@ -150,10 +152,10 @@
               class="swimlane-header"
               data-swimlane-drag-handle
               [attr.aria-label]="
-                'Move ' + swimlane.orientation + ' swimlane. Right-click for options.'
+                'Move ' + swimlane.orientation + ' swimlane. Right-click or long-press for options.'
               "
               tabindex="0"
-              (mousedown)="onSwimlaneMouseDown($event, swimlane)"
+              (pointerdown)="onSwimlanePointerDown($event, swimlane)"
               (keydown)="onSwimlaneKeydown($event, swimlane.id)"
               (contextmenu)="onSwimlaneContextMenu($event, swimlane.id)"
             >
@@ -213,8 +215,7 @@
             [style.left.px]="node.x"
             [style.top.px]="node.y"
             tabindex="0"
-            (pointerdown)="startConnectionFromNode(node, $event)"
-            (mousedown)="onNodeMouseDown($event, node)"
+            (pointerdown)="startConnectionFromNode(node, $event); onNodePointerDown($event, node)"
             (keydown)="onNodeKeydown($event, node)"
             (dblclick)="beginNodeLabelEdit(node)"
             (contextmenu)="onNodeContextMenu($event, node.id)"

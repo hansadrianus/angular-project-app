@@ -20,6 +20,24 @@ describe('TaskGridComponent column resizing', () => {
     }).compileComponents();
   });
 
+  it('moves a task among siblings and does not cross the parent boundary', () => {
+    const fixture = TestBed.createComponent(TaskGridComponent);
+    fixture.detectChanges();
+    const store = TestBed.inject(ProjectStoreService);
+    const tasks = store.scheduledTasks();
+    const planning = tasks.find((task) => task.name === 'Planning')!;
+    const requirements = tasks.find((task) => task.name === 'Requirements')!;
+    const wireframes = tasks.find((task) => task.name === 'Wireframes')!;
+
+    fixture.componentInstance.moveTask(wireframes.uid, -1);
+    expect(store.scheduledTasks().findIndex((task) => task.uid === wireframes.uid))
+      .toBeLessThan(store.scheduledTasks().findIndex((task) => task.uid === requirements.uid));
+    fixture.componentInstance.moveTask(wireframes.uid, -1);
+    expect(store.scheduledTasks().findIndex((task) => task.uid === wireframes.uid))
+      .toBeGreaterThan(store.scheduledTasks().findIndex((task) => task.uid === planning.uid));
+    fixture.destroy();
+  });
+
   it('uses shared full-width tracks for the header and task rows', () => {
     const fixture = TestBed.createComponent(TaskGridComponent);
     fixture.detectChanges();
@@ -155,6 +173,28 @@ describe('TaskGridComponent column resizing', () => {
 
     expect(separator.getAttribute('aria-valuenow')).toBe('840');
     fixture.destroy();
+  });
+
+  it('saves a date as soon as it is picked, without waiting for blur', async () => {
+    // UI5 date rendering needs locale data that jsdom cannot load; only the event wiring matters here.
+    const pickerPrototype = customElements.get('ui5-date-picker')!.prototype as { _render(): void };
+    const render = vi.spyOn(pickerPrototype, '_render').mockImplementation(() => {});
+    const fixture = TestBed.createComponent(TaskGridComponent);
+    fixture.detectChanges();
+    const store = TestBed.inject(ProjectStoreService);
+    const task = () => store.scheduledTasks().find((t) => t.name === 'Requirements')!;
+
+    fixture.componentInstance.startEdit(task(), 'actualEnd');
+    fixture.detectChanges();
+    const picker = fixture.nativeElement.querySelector('ui5-date-picker') as HTMLElement & { value: string };
+    picker.value = '2026-10-08';
+    picker.dispatchEvent(new CustomEvent('change'));
+
+    expect(task().actualEnd).toBe('2026-10-08');
+    expect(fixture.componentInstance.editing()).toBeNull();
+    fixture.destroy();
+    await new Promise((resolve) => setTimeout(resolve));
+    render.mockRestore();
   });
 
   it('uses the rendered table width when expanding beyond the minimum width', () => {
