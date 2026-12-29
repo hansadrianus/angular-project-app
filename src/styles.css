@@ -39,7 +39,7 @@ html[data-theme='dark'] body {
 }
 
 html[data-theme='dark'] app-root .theme-control,
-html[data-theme='dark'] app-root .theme-control ui5-select {
+html[data-theme='dark'] app-root .theme-control.theme-control ui5-select {
   border-color: #64748b;
   background: #1e293b;
   color: #e2e8f0;

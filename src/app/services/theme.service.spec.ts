@@ -1,6 +1,8 @@
 import { DOCUMENT } from '@angular/common';
 import { Injector } from '@angular/core';
+import { getRegisteredPackages } from '@ui5/webcomponents-base/dist/asset-registries/Themes.js';
 import { getTheme } from '@ui5/webcomponents-base/dist/config/Theme.js';
+import '../ui5-elements';
 import { ThemeService } from './theme.service';
 
 const themeStorage = new Map<string, string>();
@@ -50,6 +52,12 @@ describe('ThemeService', () => {
   afterEach(() => {
     themeStorage.clear();
     document.documentElement.removeAttribute('data-theme');
+  });
+
+  it('registers shared UI5 theme properties on the document root', () => {
+    expect(getRegisteredPackages().get('@ui5/webcomponents-theming')).toEqual({
+      cssVariablesTarget: 'root',
+    });
   });
 
   it('defaults to the system preference', () => {

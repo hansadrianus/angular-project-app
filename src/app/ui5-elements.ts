@@ -4,7 +4,7 @@ import '@ui5/webcomponents/dist/DatePicker.js';
 import '@ui5/webcomponents/dist/Input.js';
 import '@ui5/webcomponents/dist/Option.js';
 import '@ui5/webcomponents/dist/Select.js';
-import '@ui5/webcomponents/dist/generated/json-imports/Themes.js';
+import '@ui5/webcomponents/dist/Assets.js';
 import '@ui5/webcomponents-fiori/dist/generated/json-imports/Themes.js';
 import { registerLocaleDataLoader } from '@ui5/webcomponents-base/dist/asset-registries/LocaleData.js';
 
