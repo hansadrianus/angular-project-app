@@ -1,0 +1,176 @@
+<main class="ide-shell">
+  <section class="workspace" aria-label="Code Studio">
+    <header class="titlebar">
+      <div class="titlebar-path">
+        <span class="titlebar-mark" aria-hidden="true">✳</span>
+        <span>little-by-little</span>
+        <span class="titlebar-divider">/</span>
+        <span class="titlebar-muted">Code Studio</span>
+      </div>
+      <a class="home-link" routerLink="/">All workspaces <span aria-hidden="true">↗</span></a>
+    </header>
+
+    <div class="workbench">
+      <aside class="explorer" aria-label="Project explorer">
+        <div class="explorer-heading">
+          <span>Explorer</span>
+          <span class="heading-more" aria-hidden="true">···</span>
+        </div>
+        <div class="project-heading">
+          <span class="chevron" aria-hidden="true">⌄</span>
+          <span>LITTLE-BY-LITTLE</span>
+        </div>
+        <div class="file-tree" aria-label="Project files">
+          <div class="folder-row">
+            <span class="chevron" aria-hidden="true">⌄</span>
+            <span class="folder-icon" aria-hidden="true">▰</span>
+            <span>src</span>
+          </div>
+          @for (file of files().slice(0, 3); track file.path) {
+            <button
+              type="button"
+              class="file-row nested"
+              [attr.data-file-path]="file.path"
+              [class.active]="activePath() === file.path"
+              [attr.aria-current]="activePath() === file.path ? 'page' : null"
+              (click)="openFile(file.path)"
+            >
+              <span
+                [class]="'file-icon file-icon--' + file.language.toLowerCase()"
+                aria-hidden="true"
+                >{{
+                  file.language === 'TypeScript'
+                    ? 'TS'
+                    : file.language === 'HTML'
+                      ? '<>'
+                      : file.language === 'CSS'
+                        ? '#'
+                        : '•'
+                }}</span
+              >
+              <span>{{ file.name }}</span>
+            </button>
+          }
+          @for (file of files().slice(3); track file.path) {
+            <button
+              type="button"
+              class="file-row"
+              [attr.data-file-path]="file.path"
+              [class.active]="activePath() === file.path"
+              [attr.aria-current]="activePath() === file.path ? 'page' : null"
+              (click)="openFile(file.path)"
+            >
+              <span
+                [class]="'file-icon file-icon--' + file.language.toLowerCase()"
+                aria-hidden="true"
+                >{{ file.language === 'Markdown' ? 'M↓' : '{ }' }}</span
+              >
+              <span>{{ file.name }}</span>
+            </button>
+          }
+        </div>
+      </aside>
+
+      <section class="editor-panel" aria-label="File editor">
+        <div class="editor-topline">
+          <div class="tabs" aria-label="Open files">
+            @for (file of openFiles(); track file.path) {
+              <div class="editor-tab" [class.active]="activePath() === file.path">
+                <button
+                  class="tab-select"
+                  type="button"
+                  [attr.aria-current]="activePath() === file.path ? 'page' : null"
+                  (click)="selectTab(file.path)"
+                >
+                  <span
+                    [class]="'tab-file-icon tab-file-icon--' + file.language.toLowerCase()"
+                    aria-hidden="true"
+                    >{{
+                      file.language === 'TypeScript'
+                        ? 'TS'
+                        : file.language === 'HTML'
+                          ? '<>'
+                          : file.language === 'CSS'
+                            ? '#'
+                            : file.language === 'Markdown'
+                              ? 'M'
+                              : '{}'
+                    }}</span
+                  >
+                  <span>{{ file.name }}</span>
+                  @if (file.content !== savedContents()[file.path]) {
+                    <span class="dirty-indicator" aria-label="Unsaved changes"></span>
+                  }
+                </button>
+                <button
+                  class="tab-close"
+                  type="button"
+                  [attr.aria-label]="'Close ' + file.name"
+                  (click)="closeTab(file.path, $event)"
+                >
+                  <span aria-hidden="true">×</span>
+                </button>
+              </div>
+            }
+          </div>
+          <button
+            class="save-button"
+            type="button"
+            [disabled]="!activeFile() || !hasUnsavedChanges()"
+            (click)="saveActiveFile()"
+          >
+            <span aria-hidden="true">↓</span> Save
+          </button>
+        </div>
+
+        <div class="breadcrumb">
+          <span>little-by-little</span>
+          @if (activeFile(); as file) {
+            <span class="breadcrumb-separator" aria-hidden="true">›</span>
+            <span>{{ file.path }}</span>
+          }
+        </div>
+
+        @if (activeFile(); as file) {
+          <div class="code-editor">
+            <div class="line-numbers" aria-hidden="true">
+              @for (line of lineNumbers(); track line) {
+                <span>{{ line }}</span>
+              }
+            </div>
+            <textarea
+              class="code-input"
+              [attr.aria-label]="'Edit ' + file.name"
+              [value]="file.content"
+              spellcheck="false"
+              autocapitalize="off"
+              autocomplete="off"
+              wrap="off"
+              (input)="updateActiveFile($event)"
+            ></textarea>
+          </div>
+        } @else {
+          <div class="empty-editor">
+            <span class="empty-mark" aria-hidden="true">✳</span>
+            <h1>Make room for an idea.</h1>
+            <p>Choose a file from the explorer to start editing.</p>
+          </div>
+        }
+
+        <footer class="statusbar">
+          <span class="status-branch"><span aria-hidden="true">⌁</span> main</span>
+          <span class="status-message" role="status" aria-live="polite">{{
+            operationStatus()
+          }}</span>
+          <span class="status-spacer"></span>
+          @if (activeFile(); as file) {
+            <span>{{ file.language }}</span>
+            <span>UTF-8</span>
+            <span>{{ lineNumbers().length }} lines</span>
+          }
+          <span class="status-ready"><span aria-hidden="true">●</span> Ready</span>
+        </footer>
+      </section>
+    </div>
+  </section>
+</main>

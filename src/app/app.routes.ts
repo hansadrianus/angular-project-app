@@ -6,6 +6,11 @@ export const routes: Routes = [
     loadComponent: () => import('./landing.component').then((module) => module.LandingComponent),
   },
   {
+    path: 'ide',
+    loadComponent: () =>
+      import('./features/ide/ide.component').then((module) => module.IdeComponent),
+  },
+  {
     path: 'gantt',
     loadComponent: () =>
       import('./features/gantt/gantt-page.component').then((module) => module.GanttPageComponent),
@@ -31,7 +36,8 @@ export const routes: Routes = [
   },
   {
     path: 'pdf',
-    loadComponent: () => import('./features/pdf/pdf.component').then((module) => module.PdfComponent),
+    loadComponent: () =>
+      import('./features/pdf/pdf.component').then((module) => module.PdfComponent),
   },
   { path: '**', redirectTo: '' },
 ];
