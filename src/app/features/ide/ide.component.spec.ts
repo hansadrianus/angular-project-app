@@ -56,6 +56,20 @@ describe('IdeComponent', () => {
     restored.destroy();
   });
 
+  it('links to the separately hosted developer workspace and distinguishes the sample editor', () => {
+    const fixture = TestBed.createComponent(IdeComponent);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const link = root.querySelector('app-real-workspace-link a') as HTMLAnchorElement;
+
+    expect(link.href).toBe('http://127.0.0.1:8080/');
+    expect(link.target).toBe('_blank');
+    expect(root.querySelector('app-real-workspace-link')?.textContent).toContain(
+      'not connected to Git',
+    );
+    fixture.destroy();
+  });
+
   it('selects a neighboring tab when closing the active file and shows an empty state when none remain', () => {
     const fixture = TestBed.createComponent(IdeComponent);
     fixture.detectChanges();

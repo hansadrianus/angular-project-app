@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import * as XLSX from 'xlsx';
 import { CaptureService } from './capture.service';
 import { ExcelService } from './excel.service';
 
@@ -119,4 +120,36 @@ describe('ExcelService workbook export', () => {
     expect(timeline?.getCell('A4').value).toMatch(/capture unavailable/i);
     expect(timeline?.getImages()).toHaveLength(0);
   });
+
+  it.each(['xlsx', 'biff8', 'csv'] as const)(
+    'imports %s workbooks while preserving task hierarchy and predecessors',
+    (bookType) => {
+      const workbook = XLSX.utils.book_new();
+      const sheet = XLSX.utils.aoa_to_sheet([
+        [
+          'ID',
+          'Task Name',
+          'Duration',
+          'Start',
+          'Finish',
+          'Actual Start',
+          'Actual End',
+          'Predecessors',
+          '% Complete',
+        ],
+        [1, 'Project', 5, '2026-11-02', '', '', '', '', 0.5],
+        [2, '  Design', 2, '', '', '', '', '1', 1],
+      ]);
+      XLSX.utils.book_append_sheet(workbook, sheet, 'Tasks');
+      const data: ArrayBuffer = XLSX.write(workbook, { bookType, type: 'array' });
+
+      const result = service.parseExcelFile(data, state);
+
+      expect(result.projectStart).toBe('2026-11-02');
+      expect(result.tasks).toMatchObject([
+        { uid: 1, name: 'Project', level: 0, prog: 50, preds: [] },
+        { uid: 2, name: 'Design', level: 1, prog: 100, preds: [1] },
+      ]);
+    },
+  );
 });

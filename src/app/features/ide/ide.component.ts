@@ -1,5 +1,6 @@
 import { Component, computed, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { RealWorkspaceLinkComponent } from './real-workspace-link.component';
 
 type WorkspaceLanguage = 'TypeScript' | 'HTML' | 'CSS' | 'Markdown' | 'JSON';
 
@@ -118,7 +119,7 @@ console.log(\`\${remainingTasks(tasks).length} tasks left\`);`,
 
 @Component({
   selector: 'app-ide',
-  imports: [RouterLink],
+  imports: [RouterLink, RealWorkspaceLinkComponent],
   templateUrl: './ide.component.html',
   styleUrl: './ide.component.css',
   host: {

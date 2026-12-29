@@ -7,6 +7,77 @@ including buttons, inputs, selects, checkboxes, and date pickers. The Horizon
 theme follows the system, light, or dark preference selected in the application.
 The shell uses system fonts rather than downloading UI5 fonts, so it remains usable offline.
 
+Spreadsheet imports use `@e965/xlsx`, a third-party npm republisher of the
+patched SheetJS Community Edition, because the legacy npm `xlsx` package is
+outdated. Imports continue to support `.xlsx`, `.xls`, and `.csv` files.
+
+## Developer workspace
+
+Code Studio includes a browser-only sample editor. Its files are **not** connected
+to Git, GitHub, or the developer workspace. For real files, source control, an
+interactive terminal, and Node.js/npm, run the separate self-hosted code-server
+workspace below. The **Open developer workspace** link in Code Studio opens it in
+a new tab.
+
+The workspace is intended for **one trusted developer**. The terminal can execute
+arbitrary commands inside the container, and code-server's password gives full
+access to the workspace and its credentials. Docker is not a security boundary for
+untrusted users or projects. Do not mount the Docker socket, host home directory,
+or sensitive host files into the container.
+
+1. Install Docker and Docker Compose on the workspace host. In a terminal, from
+   this repository, set a strong, unique password and start the workspace:
+
+   ```bash
+   read -rs -p 'Code-server password: ' CODE_SERVER_PASSWORD; echo
+   export CODE_SERVER_PASSWORD
+   docker compose -f deployment/code-server/compose.yaml up -d --build
+   unset CODE_SERVER_PASSWORD
+   ```
+
+   The password is supplied to the container environment and is visible to users
+   with Docker access. It is not stored by ProjectFlow. Keep Docker access private.
+   To restart or update the container, set the same password again before running
+   the Compose command. Files, Git configuration, and extensions persist in the
+   `code-server-home` Docker volume; deleting that volume deletes those files.
+
+2. Open `http://127.0.0.1:8080/` on the **workspace host** and sign in with that
+   password. For a remote host, first run this command on your own computer, keep
+   it open, and then use the same local URL:
+
+   ```bash
+   ssh -N -L 8080:127.0.0.1:8080 user@workspace-host
+   ```
+
+   The service binds only to the host's loopback interface. Do not expose it
+   directly to the network: access to its terminal is access to the workspace.
+   Use an SSH tunnel, or configure a properly authenticated HTTPS reverse proxy
+   with WebSocket support separately and navigate to that proxy's URL instead.
+   The Code Studio link always opens `127.0.0.1:8080` on the browser's machine.
+
+3. Use **Terminal → New Terminal** in code-server. Configure your Git identity,
+   add an SSH key to your GitHub account, and clone your repository into the
+   workspace. If code-server is in Restricted Mode, use **Manage Workspace
+   Trust** and trust only folders whose contents you trust; Git integration and
+   other features are disabled in Restricted Mode.
+
+   ```bash
+   git config --global user.name "Your Name"
+   git config --global user.email "you@example.com"
+   ssh-keygen -t ed25519 -C "code-server"
+   cat ~/.ssh/id_ed25519.pub
+   # Add the public key to GitHub, then replace OWNER/REPO with your repository.
+   # Verify GitHub's published SSH host fingerprint before accepting it.
+   cd ~/project
+   git clone git@github.com:OWNER/REPO.git
+   ```
+
+   Open the cloned folder in code-server to use its Source Control panel to stage
+   and commit changes; use Git commands or the panel to fetch and push. GitHub
+   access depends on the permissions granted to your SSH key and repository.
+   The container includes Git, SSH, Node.js, and npm. Extensions come from
+   Open VSX, not Microsoft's marketplace, so availability may differ from VS Code.
+
 ## PDF editor
 
 The PDF editor processes files on your device. Upload a PDF, add text or a typed

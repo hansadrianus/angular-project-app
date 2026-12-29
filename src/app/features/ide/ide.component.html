@@ -10,6 +10,8 @@
       <a class="home-link" routerLink="/">All workspaces <span aria-hidden="true">↗</span></a>
     </header>
 
+    <app-real-workspace-link />
+
     <div class="workbench">
       <aside class="explorer" aria-label="Project explorer">
         <div class="explorer-heading">
@@ -158,7 +160,7 @@
         }
 
         <footer class="statusbar">
-          <span class="status-branch"><span aria-hidden="true">⌁</span> main</span>
+          <span>Sample project</span>
           <span class="status-message" role="status" aria-live="polite">{{
             operationStatus()
           }}</span>
