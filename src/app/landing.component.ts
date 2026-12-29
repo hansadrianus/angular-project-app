@@ -10,6 +10,12 @@ import { RouterLink } from '@angular/router';
         <h1 id="landing-title">Choose your workspace</h1>
         <p>Plan projects or design database structures without a server.</p>
         <div class="destination-grid">
+          <a routerLink="/ide" class="destination-card">
+            <span class="destination-icon" aria-hidden="true">⌘</span>
+            <h2>Code Studio</h2>
+            <p>Browse a project, edit files in tabs, and save your work locally.</p>
+            <span class="destination-action">Open Code Studio</span>
+          </a>
           <a routerLink="/gantt" class="destination-card">
             <span class="destination-icon" aria-hidden="true">▦</span>
             <h2>Gantt Timeline</h2>
